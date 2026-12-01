@@ -2,6 +2,8 @@
 local _, ns = ...
 ns.Sources = ns.Sources or {}
 ns.sources = ns.sources or {}
+-- Spell and item IDs whose data has been asked for.
+ns.pending = { spell = {}, item = {} }
 
 local Source = {}
 ns.Sources.Clicked = Source
@@ -11,7 +13,7 @@ local function spellName(value)
   if type(value) == "number" then
     local name = ns.Game.call(C_Spell and C_Spell.GetSpellName, value)
     if not name then
-      ns.pendingData = true
+      ns.pending.spell[value] = true
       ns.Game.call(C_Spell and C_Spell.RequestLoadSpellData, value)
     end
     return name
@@ -35,7 +37,7 @@ local function itemInfo(value)
   local ok, name, _, _, _, _, _, _, _, _, icon = pcall(C_Item.GetItemInfo, input)
   if ok and name then return name, icon end
   if type(input) == "number" then
-    ns.pendingData = true
+    ns.pending.item[input] = true
     ns.Game.call(C_Item.RequestLoadItemDataByID, input)
     return nil
   end
@@ -45,6 +47,7 @@ end
 local env = {
   name = function(binding)
     if binding.actionType == "ITEM" then return (itemInfo(binding.action.itemValue)) end
+    if binding.actionType == "CANCELAURA" then return spellName(binding.action.auraName) end
     return spellName(binding.action.spellValue)
   end,
   knowsBinding = function(binding) return ns.Game.isKnown(binding.action.spellValue) ~= false end,
@@ -54,9 +57,11 @@ local env = {
       local _, icon = itemInfo(binding.action.itemValue)
       return icon
     end
-    local info = ns.Game.spellInfo(binding.action.spellValue)
+    local value = binding.actionType == "CANCELAURA" and binding.action.auraName or binding.action.spellValue
+    local info = ns.Game.spellInfo(value)
     return info and info.iconID
   end,
+  isSpell = function(name) return ns.Game.spellInfo(name) ~= nil end,
   spellIcon = function(name)
     local info = ns.Game.spellInfo(name)
     if info then return info.iconID end

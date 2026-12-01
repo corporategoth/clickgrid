@@ -34,7 +34,7 @@ end
 local function rebuild()
   queued = false
   if not loggedIn then return end
-  ns.pendingData = false
+  ns.pending.spell, ns.pending.item = {}, {}
   lastEntries = readSources()
   local settings = ns.settings()
   local model = ns.Model.build(lastEntries, ns.overrides(), settings.dropEmpty, settings.unlearned)
@@ -86,7 +86,7 @@ local function showDebug()
     back:SetAllPoints(debugFrame)
     back:SetColorTexture(0, 0, 0, 0.9)
     local scroll = CreateFrame("ScrollFrame", nil, debugFrame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 10, -10)
+    scroll:SetPoint("TOPLEFT", 10, -30)
     scroll:SetPoint("BOTTOMRIGHT", -30, 10)
     local box = CreateFrame("EditBox", nil, scroll)
     box:SetMultiLine(true)
@@ -96,6 +96,10 @@ local function showDebug()
     box:SetScript("OnEscapePressed", function() debugFrame:Hide() end)
     scroll:SetScrollChild(box)
     ns.debugBox = box
+    local close = CreateFrame("Button", nil, debugFrame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 0, 0)
+    close:SetScript("OnClick", function() debugFrame:Hide() end)
+    ns.debugClose = close
   end
   debugFrame:Show()
   ns.debugBox:SetText(debugText())
@@ -134,7 +138,7 @@ targetEvents:SetScript("OnEvent", function()
   if loggedIn and ns.Grid.frame then updateTarget() end
 end)
 
-events:SetScript("OnEvent", function(_, event, arg)
+events:SetScript("OnEvent", function(_, event, arg, success)
   if event == "ADDON_LOADED" then
     if arg ~= addonName then return end
     ClickGridDB = ClickGridDB or {}
@@ -146,7 +150,11 @@ events:SetScript("OnEvent", function(_, event, arg)
     loggedIn = true
     for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
     ns.Refresh()
-  elseif event == "SPELLS_CHANGED" or ns.pendingData then
+  elseif event == "SPELLS_CHANGED" then
     ns.Refresh()
+  elseif success ~= false then
+    -- Only data we asked for matters; other addons load plenty. A failed load is not asked for again right away.
+    local waiting = event == "SPELL_DATA_LOAD_RESULT" and ns.pending.spell or ns.pending.item
+    if waiting[arg] then ns.Refresh() end
   end
 end)

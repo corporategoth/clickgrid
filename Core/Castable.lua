@@ -89,8 +89,12 @@ function Castable.blocked(when, world)
   if pet and pet.selected and pet.selected ~= 0 and world.petOut ~= nil and (pet.value == true) ~= world.petOut then
     return true
   end
-  if load.form and world.form ~= nil and type(load.form.selected) == "number" then
-    return not formAllowed(load.form, world.form)
+  local form = load.form
+  if form and world.form ~= nil and (form.selected == 1 or form.selected == 2) then
+    local allowed = formAllowed(form, world.form)
+    -- A negated condition ("not in these forms") turns the answer around.
+    if form.negated then return allowed end
+    return not allowed
   end
   return false
 end

@@ -33,9 +33,14 @@ end)
 
 test("unsupported or malformed input is nil", function()
   for _, bad in ipairs({ "", "/run foo()", "/castsequence a, b", "/castrandom a, b", "/userandom a", "/cast [help Renew",
-                         "/cast help]Renew", "/cast [help]Renew;;Smite", "/cast [help]Renew;", "/use 13",
+                         "/cast help]Renew", "/cast [help]Renew;;Smite", "/cast ;", "/use 13",
                          "/use [help]item:6948", "/cast [help]" }) do
     if M.parse(bad) ~= nil then error("not nil: " .. bad) end
   end
   h.eq(M.parse(nil), nil)
+end)
+
+test("a trailing semicolon is ignored, as the game does", function()
+  h.eq(M.parse("/cast [help]Renew;[harm]Smite; "), {
+    { name = "Renew", lines = { "friend" } }, { name = "Smite", lines = { "enemy" } } })
 end)

@@ -209,3 +209,43 @@ test("backgrounds, fixed truncation and every sizing mode draw without error", f
   ns.Refresh(); w.flush()
   h.eq(w.visible()["Flash of Light"].width <= 40, true)
 end)
+
+test("a cancel aura binding is named from its aura, by name or id", function()
+  local w = Wow.new{ bindings = {
+    fx.binding{ keybind = "BUTTON4", type = "CANCELAURA", aura = "Ghost Wolf", spell = 100 },
+    fx.binding{ keybind = "BUTTON5", type = "CANCELAURA", aura = 200 } } }
+  w.spells[100], w.spells[200] = "Old Spell", "Slow Fall"
+  w.login()
+  h.eq({ shown(w, "Cancel Ghost Wolf"), shown(w, "Cancel Slow Fall"), shown(w, "Cancel Old Spell") }, { true, true, false })
+end)
+
+test("a /use that names a spell is read as a spell", function()
+  local w = Wow.new{ bindings = { fx.binding{ keybind = "BUTTON4", type = "MACRO", macro = "/use Bandaging", global = true } } }
+  local itemChecks = 0
+  w.env.C_Item.IsUsableItem = function() itemChecks = itemChecks + 1 return false, false end
+  local ns = w.login()
+  ns.settings().dimUnusable.enabled = true
+  ns.Refresh(); w.flush()
+  h.eq({ w.visible()["Bandaging"].alpha, itemChecks }, { 1, 0 })
+end)
+
+test("only the data being waited for causes a rebuild", function()
+  local w = Wow.new{ bindings = bindings() }
+  w.login()
+  w.fire("SPELL_DATA_LOAD_RESULT", 555, true)
+  w.fire("GET_ITEM_INFO_RECEIVED", 100, true)
+  w.fire("SPELL_DATA_LOAD_RESULT", 100, false)
+  h.eq(#w.timers, 0)
+  w.fire("SPELL_DATA_LOAD_RESULT", 100, true)
+  h.eq(#w.timers, 1)
+end)
+
+test("the debug window has a close button", function()
+  local w = started()
+  w.env.SlashCmdList.CLICKGRID("debug")
+  local close = w.ns.debugClose
+  h.eq(close ~= nil, true)
+  h.eq(w.env.ClickGridDebug:IsShown(), true)
+  close.scripts.OnClick(close)
+  h.eq(w.env.ClickGridDebug:IsShown(), false)
+end)

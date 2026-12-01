@@ -96,3 +96,9 @@ test("Ace3 accepts the settings table", function()
   bad.args.general.args.shown.nonsense = true
   h.eq(pcall(registry.ValidateOptionsTable, registry, bad, "ClickGrid"), false)
 end)
+
+test("the dimming sliders are named for what they store", function()
+  local _, O = started()
+  local args = O.table().args.general.args
+  h.eq({ args.unlearnedAlpha.name, args.dimAlpha.name }, { "Unlearned spells: opacity", "Dimmed casts: opacity" })
+end)

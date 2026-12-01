@@ -16,7 +16,7 @@ function fx.binding(opts)
     actionType = opts.type or "SPELL",
     keybind = opts.keybind,
     action = {
-      spellValue = opts.spell or "", itemValue = opts.item or "", macroValue = opts.macro or "",
+      spellValue = opts.spell or "", auraName = opts.aura or "", itemValue = opts.item or "", macroValue = opts.macro or "",
       macroName = opts.macroName or "Run custom macro", macroIcon = opts.macroIcon or 134400,
       executionOrder = opts.order or 1,
     },

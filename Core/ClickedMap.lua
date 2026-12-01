@@ -67,10 +67,12 @@ function Map.entries(bindings, env)
     local function castExtra(cast)
       local combat = cast.combat
       if combat == nil then combat = loadCombat(binding) end
+      -- /use takes an item or a spell; it is an item unless the game knows a spell by that name.
+      local item = cast.item and not (env.isSpell and env.isSpell(cast.name))
       local unknown = not cast.item and not env.knowsSpell(cast.name) or nil
       return {
         source = "macro", unknown = unknown, icon = env.spellIcon(cast.name),
-        ref = { type = cast.item and "item" or "spell", id = cast.name },
+        ref = { type = item and "item" or "spell", id = cast.name },
         when = { combat = combat, binding = binding },
       }
     end

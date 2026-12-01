@@ -7,6 +7,7 @@ local function env(over)
   local e = {
     name = function(b)
       if b.actionType == "ITEM" then return b.action.itemValue end
+      if b.actionType == "CANCELAURA" then return b.action.auraName end
       return b.action.spellValue
     end,
     knowsBinding = function() return true end,
@@ -98,7 +99,7 @@ end)
 
 test("specials, cancel aura, append, keyboard and empty keybinds", function()
   h.eq(t({ fx.binding{ keybind = "ALT-BUTTON1", type = "UNIT_SELECT", frame = { "ANY", "ANY" }, global = true },
-           fx.binding{ keybind = "BUTTON5", type = "CANCELAURA", spell = "Ghost Wolf" },
+           fx.binding{ keybind = "BUTTON5", type = "CANCELAURA", aura = "Ghost Wolf", spell = "Old Spell" },
            fx.binding{ keybind = "BUTTON4", type = "APPEND", macro = "/startattack", frame = { "ANY", "ANY" } },
            fx.binding{ keybind = "F", spell = "X", global = true },
            fx.binding{ keybind = "", spell = "X", global = true } }),

@@ -79,3 +79,9 @@ test("conditions", function()
   h.eq(C.blocked(load({ form = { selected = 0, single = 1 } }), world), false)
   h.eq(C.blocked({ combat = false }, {}), false)
 end)
+
+test("a negated form blocks the listed forms instead", function()
+  local function load(single) return { binding = { load = { form = { selected = 1, single = single, negated = true } } } } end
+  h.eq(C.blocked(load(3), { form = 2 }), true)
+  h.eq(C.blocked(load(1), { form = 2 }), false)
+end)

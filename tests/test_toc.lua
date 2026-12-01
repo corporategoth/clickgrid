@@ -33,3 +33,5 @@ test("every source file is in the TOC", function()
   end
   list:close()
 end)
+
+test("the license the copyright notices name is included", function() h.eq(exists("LICENSE"), true) end)

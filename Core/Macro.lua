@@ -69,6 +69,8 @@ function Macro.parse(text)
     command = command and command:lower()
     if command and UNSUPPORTED[command] then return nil end
     if command and CASTS[command] then
+      -- The game ignores a semicolon at the end of the line.
+      argument = argument:gsub(";%s*$", "")
       for clause in (argument .. ";"):gmatch("([^;]*);") do
         local cast = readClause(clause)
         if not cast then return nil end
