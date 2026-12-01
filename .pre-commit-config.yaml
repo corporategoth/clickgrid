@@ -48,7 +48,7 @@ repos:
         entry: luajit tests/run.lua
         language: system
         pass_filenames: false
-        files: '\.(lua|toc|xml)$'
+        always_run: true
 
       - id: devtools-tests
         name: Development tool tests
