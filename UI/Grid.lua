@@ -7,7 +7,6 @@ local MARGIN = 6
 local SPACING = 2
 local MIN_WIDTH = 30
 local TARGET_KINDS = { enemy = true, enemyDead = true, friendDead = true }
-local MOD_NAMES = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt" }
 
 local GEAR_TEXTURE = "Interface\\AddOns\\ClickGrid\\Media\\Headers\\gear.tga"
 local GEAR_SIZE, GEAR_SMALLEST = 16, 8
@@ -24,13 +23,6 @@ local function media(kind, name)
   return lib and lib:Fetch(kind, name, true)
 end
 
-local function columnName(mods)
-  if mods == "" then return "Normal" end
-  local out = {}
-  for modifier in mods:gmatch("[^-]+") do out[#out + 1] = MOD_NAMES[modifier] end
-  return table.concat(out, "+")
-end
-Grid.columnName = columnName
 
 local function styleOf(kind, button, mods)
   local function get(prop) return ns.Style.resolve(settings.styles, prop, kind, button, mods) end
@@ -535,7 +527,7 @@ function Grid.rebuild(model, newSettings)
 
   local rowNames, colNames = {}, {}
   for _, button in ipairs(model.rows) do rowNames[button] = ns.Keys.buttonName(button, settings.buttonNames) end
-  for _, mods in ipairs(model.cols) do colNames[mods] = columnName(mods) end
+  for _, mods in ipairs(model.cols) do colNames[mods] = ns.Keys.columnName(mods, settings.colNames) end
   local layout = ns.Layout.compute(model, {
     mode = settings.layout.mode, fixedW = settings.layout.fixedW, fixedH = settings.layout.fixedH,
     manualWidths = settings.layout.manualWidths, padding = settings.layout.padding, gap = settings.layout.gap,

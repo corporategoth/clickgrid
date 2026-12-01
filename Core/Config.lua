@@ -33,7 +33,7 @@ function Config.defaults()
     castDisplay = "name", iconSize = 0, iconBorder = true,
     headers = { row = "words", col = "words" },
     dimUnusable = { enabled = false, alpha = 0.4, cooldown = true, resource = true, range = true, conditions = true },
-    buttonNames = {},
+    buttonNames = {}, colNames = {},
     order = { rows = {}, cols = {} },
     gear = true, rightClick = "off",
     lines = { enabled = false, color = { 1, 1, 1, 0.5 }, thickness = 1, headers = true },

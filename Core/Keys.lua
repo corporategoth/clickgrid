@@ -127,11 +127,21 @@ function Keys.move(saved, visible, key, delta)
 end
 
 local NAMES = { [1] = "Left", [2] = "Right", [3] = "Middle", WHEELUP = "Wheel Up", WHEELDOWN = "Wheel Down" }
-local RENAMABLE = { [4] = "Back", [5] = "Forward" }
+
+local DEFAULT_BUTTONS = { [4] = "Back", [5] = "Forward" }
+local MOD_NAMES = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt" }
 
 function Keys.buttonName(button, names)
-  if NAMES[button] then return NAMES[button] end
   local custom = names and names[button]
   if custom and custom ~= "" then return custom end
-  return RENAMABLE[button] or ("Button " .. button)
+  return NAMES[button] or DEFAULT_BUTTONS[button] or ("Button " .. button)
+end
+
+function Keys.columnName(mods, names)
+  local custom = names and names[mods]
+  if custom and custom ~= "" then return custom end
+  if mods == "" then return "Normal" end
+  local out = {}
+  for modifier in mods:gmatch("[^-]+") do out[#out + 1] = MOD_NAMES[modifier] end
+  return table.concat(out, "+")
 end

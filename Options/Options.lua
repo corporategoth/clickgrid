@@ -8,10 +8,6 @@ local LINES = {
   global = "Global", special = "Select and menu",
 }
 local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "global", "special" }
-local MODS = {
-  [""] = "Normal", CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt", ["CTRL-SHIFT"] = "Ctrl+Shift",
-  ["CTRL-ALT"] = "Ctrl+Alt", ["SHIFT-ALT"] = "Shift+Alt", ["CTRL-SHIFT-ALT"] = "Ctrl+Shift+Alt",
-}
 local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
 local INHERIT = "inherit"
 local FONT_ITEM, FONT_BOX = "ClickGridFontItem", "ClickGridFontDropdown"
@@ -29,6 +25,14 @@ local function buttonValues()
   local out = {}
   for button = 1, 31 do out[button] = button .. ": " .. ns.Keys.buttonName(button, S().buttonNames) end
   out[32], out[33] = "Wheel Up", "Wheel Down"
+  return out
+end
+
+local function columnName(mods) return ns.Keys.columnName(mods, S().colNames) end
+
+local function columnValues()
+  local out = {}
+  for _, mods in ipairs(MOD_ORDER) do out[mods] = columnName(mods) end
   return out
 end
 
@@ -76,6 +80,11 @@ end
 function Options.resetIconColors(target)
   local colors = iconTable(target, false)
   for part in pairs(ns.Style.ICON_COLORS) do colors[part] = nil end
+  changed()
+end
+
+function Options.setColumnName(mods, name)
+  S().colNames[mods] = (name and name ~= "") and name or nil
   changed()
 end
 
@@ -275,21 +284,6 @@ local function generalPage()
   end, function() return nil end, function(v) ns.Config.copyFrom(ns.db, ns.charKey, v) end, {
     confirm = function() return "Replace this character's settings with a copy? Typed labels are not changed." end,
   })
-  args.namesHeader = option("header", "Mouse button names")
-  for button = 4, 31 do
-    args["name" .. button] = option("input", "Button " .. button, {
-      get = function() return ns.Keys.buttonName(button, S().buttonNames) end,
-      set = function(_, v)
-        if v == ns.Keys.buttonName(button, {}) then v = "" end
-        Options.setButtonName(button, v)
-      end,
-      hidden = function()
-        if button <= 5 or S().buttonNames[button] then return false end
-        local layout = ns.Grid.layout
-        return not (layout and layout.rows[button])
-      end,
-    })
-  end
   return group("General", args)
 end
 
@@ -326,7 +320,7 @@ local function layoutPage()
       { hidden = function() return L().mode ~= "manual" end }),
   }
   for index, mods in ipairs(MOD_ORDER) do
-    args["width" .. index] = slider(MODS[mods], 0, 600, 1, function() return L().manualWidths[mods] or 0 end,
+    args["width" .. index] = slider(columnName(mods), 0, 600, 1, function() return L().manualWidths[mods] or 0 end,
       function(v) L().manualWidths[mods] = v >= 30 and v or nil end,
       { hidden = function() return L().mode ~= "manual" end })
   end
@@ -356,9 +350,47 @@ local function orderPage()
     end
   end
   section("rows", "Rows", "Up", "Down", function(key) return ns.Keys.buttonName(key, S().buttonNames) end)
-  section("cols", "Columns", "Left", "Right", function(key) return MODS[key] or key end)
+  section("cols", "Columns", "Left", "Right", columnName)
   args.reset = option("execute", "Reset order", { func = Options.resetOrder })
   return group("Order", args)
+end
+
+-- A name box for every row and column that is common, renamed or on the grid.
+local function namesPage()
+  local args = { about = option("description", "Names for word headers. Leave one blank for the usual name.") }
+  local function box(id, key, usual, read, write, wanted)
+    args[id] = option("input", usual, {
+      get = function() return read(key) end,
+      set = function(_, v)
+        if v == usual then v = "" end
+        write(key, v)
+      end,
+      hidden = function() return not wanted(key) end,
+    })
+  end
+  local function onGrid(axis, key)
+    for _, other in ipairs(ns.Grid.model and ns.Grid.model[axis] or {}) do
+      if other == key then return true end
+    end
+    return false
+  end
+  args.rowNamesHeader = option("header", "Row names")
+  local buttons = { 1, 2, 3, 4, 5 }
+  for button = 6, 31 do buttons[#buttons + 1] = button end
+  buttons[#buttons + 1], buttons[#buttons + 2] = "WHEELUP", "WHEELDOWN"
+  for _, button in ipairs(buttons) do
+    box("row" .. button, button, ns.Keys.buttonName(button),
+      function(key) return ns.Keys.buttonName(key, S().buttonNames) end, Options.setButtonName,
+      function(key)
+        return (type(key) == "number" and key <= 5) or S().buttonNames[key] ~= nil or onGrid("rows", key)
+      end)
+  end
+  args.colNamesHeader = option("header", "Column names")
+  for index, mods in ipairs(MOD_ORDER) do
+    box("col" .. index, mods, ns.Keys.columnName(mods), columnName, Options.setColumnName,
+      function(key) return index <= 4 or S().colNames[key] ~= nil or onGrid("cols", key) end)
+  end
+  return group("Names", args)
 end
 
 local function isPositional(which, wanted)
@@ -383,7 +415,7 @@ local function textPage()
     button = choice("Row", buttonValues, function() return toChoice(selected.styleButton) end,
       function(v) selected.styleButton = fromChoice(v) end,
       { hidden = function() return isPositional(selected.style, "row") end }),
-    mods = choice("Column", MODS, function() return selected.styleMods end, function(v) selected.styleMods = v end,
+    mods = choice("Column", columnValues, function() return selected.styleMods end, function(v) selected.styleMods = v end,
       { hidden = function() return isPositional(selected.style, "col") end }),
     note = option("description",
       "The most specific setting wins: a row and column, then the kind of cast, then the row, then the column."),
@@ -423,7 +455,7 @@ local function iconPage()
     button = choice("Row", buttonValues, function() return toChoice(selected.iconButton) end,
       function(v) selected.iconButton = fromChoice(v) end,
       { hidden = function() return selected.icon ~= "row" end }),
-    mods = choice("Column", MODS, function() return selected.iconMods end, function(v) selected.iconMods = v end,
+    mods = choice("Column", columnValues, function() return selected.iconMods end, function(v) selected.iconMods = v end,
       { hidden = function() return selected.icon ~= "col" end }),
     line = part("Outline", "line"),
     fill = part("Fill", "fill"),
@@ -449,7 +481,7 @@ local function backgroundPage()
     button = choice("Row", buttonValues, function() return toChoice(selected.backButton) end,
       function(v) selected.backButton = fromChoice(v) end,
       { hidden = function() return isPositional(selected.back, "row") end }),
-    mods = choice("Column", MODS, function() return selected.backMods end, function(v) selected.backMods = v end,
+    mods = choice("Column", columnValues, function() return selected.backMods end, function(v) selected.backMods = v end,
       { hidden = function() return isPositional(selected.back, "col") end }),
     color = color("Color", function() local t, k = slot(); return t[k] end, function(v) local t, k = slot(); t[k] = v end),
     clear = option("execute", "No background", { func = function() local t, k = slot(); t[k] = nil; changed() end }),
@@ -484,7 +516,7 @@ local function labelPage()
       "Your own text for one line of one cell. It is kept for this character until you remove it."),
     button = choice("Row", buttonValues, function() return toChoice(selected.labelButton) end,
       function(v) selected.labelButton = fromChoice(v) end),
-    mods = choice("Column", MODS, function() return selected.labelMods end, function(v) selected.labelMods = v end),
+    mods = choice("Column", columnValues, function() return selected.labelMods end, function(v) selected.labelMods = v end),
     line = choice("Line", LINES, function() return selected.labelLine end, function(v) selected.labelLine = v end,
       { sorting = LINE_ORDER }),
     text = option("input", "Text", {
@@ -503,7 +535,7 @@ local function labelPage()
     local button, mods, line = key:match("^([^|]+)|([^|]*)|(.+)$")
     local override = ns.overrides()[key]
     args["label" .. index] = option("execute", string.format("%s %s, %s: %s",
-      MODS[mods] or mods, ns.Keys.buttonName(tonumber(button) or button, S().buttonNames), LINES[line] or line,
+      columnName(mods), ns.Keys.buttonName(tonumber(button) or button, S().buttonNames), LINES[line] or line,
       override.hidden and "(hidden)" or override.text), {
       width = "full", func = function() Options.removeOverride(key) end,
     })
@@ -517,7 +549,7 @@ function Options.table()
     type = "group", name = "ClickGrid", childGroups = "tab",
     args = {
       general = generalPage(), layout = layoutPage(), order = orderPage(), text = textPage(), icons = iconPage(), background = backgroundPage(),
-      labels = labelPage(),
+      labels = labelPage(), names = namesPage(),
     },
   }
 end
