@@ -62,12 +62,21 @@ any further work.
 
 ## Unlearned spells
 
-**Spells the character has not learned are hidden** (agreed). Clicked can list such a binding as active.
-A hidden spell reserves no space, so a row or column with nothing else is dropped until the spell is
-learned. Rebuild when the known spells change. The same applies to each cast inside a macro
-**(my call)**. Overrides are never hidden by this rule. Clicked uses `IsSpellKnown(id, false)` in
-`Addon:IsBindingValidForCurrentState`; check in game that it handles spell ranks and pet spells
-correctly before relying on it. Items are always shown **(my call)**.
+Clicked can list a binding as active although the character has not learned the spell. A setting chooses
+what happens (agreed): **hide** (the default) or **show dimmed**. It is part of the settings, so it is shared
+or per character.
+
+- Hidden: the cast reserves no space, so a row or column with nothing else is dropped until it is learned.
+- Dimmed: the cast takes space like any other and keeps its own color, faded, so it cannot be mistaken
+  for the gray dead casts. How strong the fade is can be set; the default is 40% **(my call)**. On a line
+  that joins learned and unlearned casts, only the unlearned names are faded, by darkening their color
+  **(my call)**.
+- The grid rebuilds when the known spells change. The same applies to each cast inside a macro
+  **(my call)**. An unlearned macro cast never pushes a learned spell off a line **(my call)**.
+- Overrides are never hidden or dimmed. Items always count as learned **(my call)**.
+
+Clicked uses `IsSpellKnown(id, false)` in `Addon:IsBindingValidForCurrentState`; check in game that it
+handles spell ranks and pet spells correctly before relying on it.
 
 ## Reading Clicked
 
