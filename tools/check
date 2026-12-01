@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
+"""Every check the repository has, in the order that fails fastest. Check-only: nothing is rewritten.
+
+  python3 tools/check --static    syntax, hygiene, notices, vendored libraries, generated art, static analysis
+  python3 tools/check             the above, the tests on Lua 5.1 and LuaJIT, the tool tests and the package check
+"""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PY = sys.executable
+
+STATIC = [
+    ('Lua 5.1 syntax', [PY, 'tools/precommit_hygiene.py', 'lua-syntax']),
+    ('no planning documents or build output', [PY, 'tools/precommit_hygiene.py', 'forbidden']),
+    ('no credentials', [PY, 'tools/precommit_hygiene.py', 'secrets']),
+    ('LF line endings', [PY, 'tools/precommit_hygiene.py', 'endings']),
+    ('copyright notices', [PY, 'tools/copyright.py', '--check']),
+    ('vendored libraries', [PY, 'tools/libs.py', '--check']),
+    ('header art', [PY, 'tools/check', '--art']),
+    ('static analysis', [PY, 'tools/lint.py']),
+]
+FULL = STATIC + [
+    ('tests, Lua 5.1', ['lua5.1', 'tests/run.lua']),
+    ('tests, LuaJIT', ['luajit', 'tests/run.lua']),
+    ('tool tests', [PY, 'tools/test_devtools.py']),
+    ('release package', [PY, 'tools/package_release.py', '--check']),
+]
+
+
+def art():
+    """The images in Media/Headers are exactly what Media/Headers/make.py draws."""
+    source = ROOT / 'Media/Headers'
+    with tempfile.TemporaryDirectory() as out:
+        subprocess.run([PY, '-B', str(source / 'make.py'), out], check=True)
+        drawn = {p.name: p.read_bytes() for p in Path(out).glob('*.tga')}
+    kept = {p.name: p.read_bytes() for p in source.glob('*.tga')}
+    problems = [f'Media/Headers/{name}: differs from make.py (run python3 Media/Headers/make.py)'
+                for name in sorted(set(drawn) | set(kept)) if drawn.get(name) != kept.get(name)]
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--static', action='store_true')
+    parser.add_argument('--art', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.art:
+        return art()
+    failed = []
+    for name, command in STATIC if args.static else FULL:
+        done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        print(f'{"ok  " if done.returncode == 0 else "FAIL"} {name}')
+        if done.returncode:
+            print((done.stdout + done.stderr).rstrip())
+            failed.append(name)
+    if failed:
+        print(f'{len(failed)} check(s) failed: {", ".join(failed)}', file=sys.stderr)
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,73 @@
+# Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
+# Pre-commit hooks for ClickGrid.
+#
+# In this clone:   python3 tools/install_hooks.py --install   (runs tools/check --static on every commit)
+# With pre-commit: pre-commit run --all-files                 (pre-commit install refuses a global core.hooksPath)
+#                  pre-commit run --all-files --hook-stage pre-push
+# Prerequisites: python3, lua5.1 (luac5.1), luajit, and `python3 tools/setup_lint.py` once for the pinned
+# WoW static checker.
+
+default_install_hook_types: [pre-commit, pre-push]
+
+# Vendored libraries and tools are pinned to their exact bytes; art is generated.
+exclude: '^(Libs/|tools/vendor/|Media/.*\.tga$)'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        exclude: '^LICENSE$'
+      - id: check-yaml
+      - id: check-json
+      - id: check-xml
+      - id: check-added-large-files
+        args: ['--maxkb=512']
+      - id: check-merge-conflict
+      - id: detect-private-key
+        exclude: '^tools/(precommit_hygiene|test_devtools)\.py$'
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: mixed-line-ending
+        args: [--fix=no]
+
+  - repo: local
+    hooks:
+      - id: clickgrid-check
+        name: ClickGrid static checks
+        entry: python3 tools/check --static
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: tests
+        name: Tests (LuaJIT)
+        entry: luajit tests/run.lua
+        language: system
+        pass_filenames: false
+        files: '\.(lua|toc|xml)$'
+
+      - id: devtools-tests
+        name: Development tool tests
+        entry: python3 tools/test_devtools.py
+        language: system
+        pass_filenames: false
+        files: '^(tools/|\.pkgmeta$|ClickGrid\.toc$)'
+
+      - id: workflow-lint
+        name: Workflow files are well formed
+        entry: python3 tools/lint_workflows.py
+        language: system
+        pass_filenames: false
+        files: '^\.(gitea|github)/'
+
+      - id: full-suite
+        name: Every check, both Lua versions and the package
+        entry: python3 tools/check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

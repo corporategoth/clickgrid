@@ -69,12 +69,15 @@ The Order buttons on the same tab move one step at a time.
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
+
 ```sh
-luajit tests/run.lua
+python3 tools/setup_lint.py   # once
+python3 tools/check
 ```
 
-`tests/wow.lua` is a small fake of the game API. It cannot prove behavior in the real game.
-`Media/Headers/make.py` regenerates the header icons and the gear. New image files need a full game restart.
+[docs/behavior.md](docs/behavior.md) says what the addon does in detail, and [docs/dev/](docs/dev/) how it is built.
+`tests/wow.lua` is a small fake of the game API; it cannot prove behavior in the real game.
 
 ## Licences
 

@@ -1,2 +1,13 @@
-.superpowers/
+.idea
+*.iml
+*.swp
+*~
+.tools/
 __pycache__/
+.release/
+dist/
+/CHANGELOG.md
+.claude/settings.local.json
+.superpowers/
+.remember/
+.venv-ci/

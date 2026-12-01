@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 local h = require("tests.helpers")
 local M = h.load("Core/Macro.lua").Macro
 local PALADIN = require("tests.fixtures").PALADIN

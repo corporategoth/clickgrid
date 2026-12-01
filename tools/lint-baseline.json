@@ -1,0 +1,64 @@
+{
+  "tool": {
+    "name": "wowlua-ls",
+    "version": "0.35.0"
+  },
+  "diagnostics": [
+    {
+      "code": "undefined-field",
+      "message": "undefined field 'WidgetRegistry' on class 'AceGUI-3.0'",
+      "path": "Options/Options.lua",
+      "severity": "warning",
+      "source": "local construct = gui.WidgetRegistry[base]",
+      "count": 1
+    },
+    {
+      "code": "undefined-field",
+      "message": "undefined field 'columnWidth' on class 'Button'",
+      "path": "UI/Grid.lua",
+      "severity": "warning",
+      "source": "drag = { mods = self.mods, width = self.columnWidth, start = GetCursorPosition() / frame:GetEffectiveScale() }",
+      "count": 1
+    },
+    {
+      "code": "undefined-field",
+      "message": "undefined field 'mods' on class 'Button'",
+      "path": "UI/Grid.lua",
+      "severity": "warning",
+      "source": "drag = { mods = self.mods, width = self.columnWidth, start = GetCursorPosition() / frame:GetEffectiveScale() }",
+      "count": 1
+    },
+    {
+      "code": "undefined-global",
+      "message": "undefined global 'Clicked'",
+      "path": "Sources/Clicked.lua",
+      "severity": "warning",
+      "source": "for _, binding in Clicked:IterateActiveBindings() do bindings[#bindings + 1] = binding end",
+      "count": 1
+    },
+    {
+      "code": "undefined-global",
+      "message": "undefined global 'Clicked'",
+      "path": "Sources/Clicked.lua",
+      "severity": "warning",
+      "source": "hooksecurefunc(Clicked, \"ProcessActiveBindings\", function() fn() end)",
+      "count": 1
+    },
+    {
+      "code": "undefined-global",
+      "message": "undefined global 'Clicked'",
+      "path": "Sources/Clicked.lua",
+      "severity": "warning",
+      "source": "if type(Clicked) == \"table\" and type(Clicked.ProcessActiveBindings) == \"function\" then",
+      "count": 2
+    },
+    {
+      "code": "undefined-global",
+      "message": "undefined global 'Clicked'",
+      "path": "Sources/Clicked.lua",
+      "severity": "warning",
+      "source": "if type(Clicked) ~= \"table\" or type(Clicked.IterateActiveBindings) ~= \"function\" then",
+      "count": 2
+    }
+  ]
+}

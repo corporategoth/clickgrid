@@ -1,0 +1,94 @@
+# Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
+# The Gitea release: re-checks the tag, builds the package and attaches it. GitHub Actions publishes to the addon
+# sites. A tag with beta or alpha in its name is a prerelease. See docs/release/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]*'
+      - 'v[0-9]*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release
+        required: true
+        type: string
+      dry_run:
+        description: Build and check without publishing anything
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'false' }}
+
+jobs:
+  release:
+    name: Check, package and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - uses: ./.gitea/actions/toolchain
+        with:
+          pre-commit: 'true'
+      - name: Verify the tag and master ancestry
+        run: |
+          set -euo pipefail
+          git tag --points-at HEAD | grep -Fx -- "${TAG}"
+          git merge-base --is-ancestor HEAD origin/master
+      - name: pre-commit, commit stage, all files
+        run: pre-commit run --all-files --show-diff-on-failure --color never
+      - name: Workflow files are well formed
+        run: .venv-ci/bin/python tools/lint_workflows.py --require-yaml
+      - name: Every check, both Lua versions
+        run: python3 tools/check
+      - name: Release plan
+        id: plan
+        run: |
+          set -euo pipefail
+          # Only the release type is used here, so no addon-site credential is needed.
+          python3 tools/release_plan.py --tag "${TAG}" --dry-run | tee plan.env
+          cat plan.env >> "${GITHUB_OUTPUT}"
+      - name: Release notes
+        env:
+          BETA_GUIDE_URL: ${{ vars.BETA_GUIDE_URL }}
+          RELEASE_TYPE: ${{ steps.plan.outputs.type }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "${RELEASE_TYPE}" = "release" ]; then args+=(--require-curated); fi
+          if [ -n "${BETA_GUIDE_URL}" ]; then args+=(--beta-url "${BETA_GUIDE_URL}"); fi
+          python3 tools/release_notes.py --tag "${TAG}" --target curseforge --out CHANGELOG.md "${args[@]}"
+          python3 tools/release_notes.py --tag "${TAG}" --target gitea --out release-notes.md "${args[@]}"
+      - name: The vendored packager is the pinned one
+        run: |
+          set -euo pipefail
+          expected="$(jq -r .sha256 tools/vendor/bigwigs-packager/UPSTREAM.json)"
+          echo "${expected}  tools/vendor/bigwigs-packager/release.sh" | sha256sum -c -
+      - name: Build and check the package
+        run: python3 tools/package_release.py --tag "${TAG}" --check --out .release
+      - name: Gitea release
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          flag=()
+          if [ "${PRERELEASE}" = "true" ]; then flag=(--prerelease); fi
+          python3 tools/gitea_release.py --tag "${TAG}" --notes release-notes.md --asset ".release/ClickGrid-${TAG}.zip" "${flag[@]}"

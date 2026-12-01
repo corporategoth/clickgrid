@@ -1,0 +1,12 @@
+{
+  "library": [
+    "Libs/"
+  ],
+  "ignore": [
+    "tests/",
+    "tools/"
+  ],
+  "flavors": [
+    "forever"
+  ]
+}

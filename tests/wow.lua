@@ -1,7 +1,21 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 -- A small fake of the game API: enough to load the addon in TOC order and watch what it draws.
 local fx = require("tests.fixtures")
 
 local Wow = {}
+
+-- The game's bit library, which plain Lua 5.1 lacks. LibSharedMedia reads it from the real globals, and uses band.
+bit = bit or {
+  band = function(a, b)
+    local out, place = 0, 1
+    while a > 0 and b > 0 do
+      if a % 2 == 1 and b % 2 == 1 then out = out + place end
+      a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+    end
+    return out
+  end,
+}
 
 -- The game adds split to strings; Ace3 calls it as a method.
 string.split = string.split or function(separator, text)
@@ -94,6 +108,11 @@ function Wow.new(opts)
   local env = setmetatable({}, { __index = _G })
   world.env = env
   env._G = env
+  -- The game's xpcall passes extra arguments to the function, as LuaJIT's does and plain Lua 5.1's does not.
+  env.xpcall = function(fn, handler, ...)
+    local args, count = { ... }, select("#", ...)
+    return xpcall(function() return fn(unpack(args, 1, count)) end, handler)
+  end
 
   env.CreateFrame = function(kind, name, parent, template)
     local o = new(world, kind, parent)

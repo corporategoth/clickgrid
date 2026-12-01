@@ -1,4 +1,6 @@
 #!/bin/sh
+# Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 # Links this project into a WoW AddOns folder for play-testing.  usage: tools/link.sh <path to Interface/AddOns>
 set -eu
 addons=${1:?usage: tools/link.sh <path to Interface/AddOns>}

@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 -- Reads the bindings Clicked currently has loaded. A source offers available(), read() and onChange(fn).
 local _, ns = ...
 ns.Sources = ns.Sources or {}

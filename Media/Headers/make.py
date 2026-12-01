@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
+# Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 """Draws ClickGrid's header icons: original artwork, written as uncompressed 32-bit TGA files."""
 import math
 import pathlib
 import struct
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+# Another folder may be named, which is how tools/check proves the committed images are what this draws.
+OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
 SAMPLES = 4
 # The shapes say which part each point belongs to. Each part is its own white mask, tinted in game.
 LINE = "line"
@@ -30,7 +35,7 @@ def write(name, width, height, shade, part):
             pixels += bytes((255, 255, 255, round(covered * 255 / SAMPLES ** 2)))
     # type 2 (true color), 32 bits, top-left origin with 8 alpha bits
     header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, width, height, 32, 0x28)
-    (HERE / name).write_bytes(header + pixels)
+    (OUT / name).write_bytes(header + pixels)
 
 
 def mouse(highlight):

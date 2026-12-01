@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 -- Turns Clicked's binding tables into grid entries. Mirrors the rules Clicked applies when it builds its clicks.
 local _, ns = ...
 local Map = {}

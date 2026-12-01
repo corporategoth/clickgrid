@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 -- Reordering by dragging. Grab areas lie over the headers, so nothing is added to the grid and nothing in it moves
 -- or resizes until a header is dropped somewhere new. Where a side has no headers, the cells are grabbed instead.
 local _, ns = ...

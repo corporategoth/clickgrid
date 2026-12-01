@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 local fx = {}
 
 fx.PALADIN = '/run RM_Announce("REZ", "mouseover", "Ancestral Spirit")\n' ..

@@ -1,3 +1,5 @@
+-- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
+
 -- Run from the project root: luajit tests/run.lua
 package.path = "./?.lua;" .. package.path
 local passed, failed = 0, 0
