@@ -183,4 +183,3 @@ test("each label's buttons stay on its own line", function()
   local used = args.label1.relWidth + args.label1edit.relWidth + args.label1delete.relWidth
   h.eq({ used <= 1, 1 - used < args.label1.relWidth }, { true, true })
 end)
-

@@ -150,14 +150,16 @@ def parity(root, tag):
         # The packager reads the project's address from the remote.
         git(clone, 'remote', 'set-url', 'origin', f'https://github.com/example/{NAME.lower()}.git')
         script = Path(root) / 'tools/vendor/bigwigs-packager/release.sh'
-        done = subprocess.run(['bash', str(script), '-d', '-e', '-l', '-t', str(clone), '-r', str(release)],
+        # -z: stop at the staged folder, so no zip program is needed.
+        done = subprocess.run(['bash', str(script), '-u', '-d', '-z', '-e', '-l', '-t', str(clone), '-r', str(release)],
                               capture_output=True, text=True)
-        zips = sorted(release.glob('*.zip'))
-        if done.returncode or len(zips) != 1:
+        staged = release / NAME
+        if done.returncode or not staged.is_dir():
             return [f'the packager failed: {(done.stdout + done.stderr)[-1500:]}']
-        theirs = read_zip(zips[0])
-        number = zips[0].stem[len(NAME) + 1:]
-        ours = {f'{NAME}/{n}': d for n, d in contents(clone, tag or number).items()}
+        theirs = {f'{NAME}/{p.relative_to(staged).as_posix()}': p.read_bytes()
+                  for p in staged.rglob('*') if p.is_file()}
+        number = tag or git(clone, 'describe', '--tags', '--always').strip()
+        ours = {f'{NAME}/{n}': d for n, d in contents(clone, number).items()}
     differences = [f'{n}: only the packager includes it' for n in theirs if n not in ours]
     differences += [f'{n}: only this builder includes it' for n in ours if n not in theirs and
                     n != f'{NAME}/CHANGELOG.md']

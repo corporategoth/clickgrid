@@ -73,7 +73,7 @@ def plan(tag, environ, projects, dry_run=False, wowi_beta=False, allow_missing=F
         else:
             problems.append(f'{site}: {variable} is not set; add it under repository Settings > Actions > Secrets')
     return {'type': kind, 'prerelease': 'false' if kind == 'release' else 'true', 'sites': sites,
-            'packager': ' '.join(['-e', '-l', *flags]).strip(), 'notes': notes, 'problems': problems}
+            'packager': ' '.join(['-u', '-e', '-l', *flags]).strip(), 'notes': notes, 'problems': problems}
 
 
 def main(argv=None):
