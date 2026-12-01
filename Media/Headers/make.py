@@ -5,10 +5,11 @@ import struct
 
 HERE = pathlib.Path(__file__).resolve().parent
 SAMPLES = 4
-LINE = (235, 235, 235, 255)
-BODY = (40, 40, 40, 230)
-HOT = (255, 200, 40, 255)
-CLEAR = (0, 0, 0, 0)
+# The shapes say which part each point belongs to. Each part is its own white mask, tinted in game.
+LINE = "line"
+BODY = "fill"
+HOT = "hot"
+CLEAR = None
 
 
 def rounded(x, y, left, top, right, bottom, radius):
@@ -19,19 +20,13 @@ def rounded(x, y, left, top, right, bottom, radius):
     return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2
 
 
-def write(name, width, height, shade):
+def write(name, width, height, shade, part):
     pixels = bytearray()
     for py in range(height):
         for px in range(width):
-            total = [0, 0, 0, 0]
-            for sy in range(SAMPLES):
-                for sx in range(SAMPLES):
-                    r, g, b, a = shade(px + (sx + 0.5) / SAMPLES, py + (sy + 0.5) / SAMPLES)
-                    for i, v in enumerate((r * a, g * a, b * a, a)):
-                        total[i] += v
-            alpha = total[3]
-            r, g, b = (round(total[i] / alpha) if alpha else 0 for i in range(3))
-            pixels += bytes((b, g, r, round(alpha / SAMPLES ** 2)))
+            covered = sum(shade(px + (sx + 0.5) / SAMPLES, py + (sy + 0.5) / SAMPLES) == part
+                          for sy in range(SAMPLES) for sx in range(SAMPLES))
+            pixels += bytes((255, 255, 255, round(covered * 255 / SAMPLES ** 2)))
     # type 2 (true color), 32 bits, top-left origin with 8 alpha bits
     header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, width, height, 32, 0x28)
     (HERE / name).write_bytes(header + pixels)
@@ -77,5 +72,7 @@ def keycap(x, y):
 
 if __name__ == "__main__":
     for kind in ("left", "right", "middle", "side", "wheelup", "wheeldown"):
-        write(f"mouse-{kind}.tga", 32, 32, mouse(kind))
-    write("keycap.tga", 64, 32, keycap)
+        for part in (BODY, LINE, HOT):
+            write(f"mouse-{kind}-{part}.tga", 32, 32, mouse(kind), part)
+    for part in (BODY, LINE):
+        write(f"keycap-{part}.tga", 64, 32, keycap, part)

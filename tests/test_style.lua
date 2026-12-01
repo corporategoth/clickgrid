@@ -48,3 +48,14 @@ test("background order", function()
   h.eq(Style.background(b, 4, "CTRL"), "c")
   h.eq(Style.background(b, 4, ""), nil)
 end)
+
+test("an icon color comes from the single header, then all headers, then the artwork's own", function()
+  local icons = { row = { line = "all", fill = "allfill" }, col = {}, rows = { [1] = { line = "one", fill = false } },
+                  cols = { CTRL = { hot = "ctrl" } } }
+  h.eq(Style.iconColor(icons, "row", 1, "line"), "one")
+  h.eq(Style.iconColor(icons, "row", 1, "fill"), "allfill")
+  h.eq(Style.iconColor(icons, "row", 2, "line"), "all")
+  h.eq(Style.iconColor(icons, "col", "CTRL", "hot"), "ctrl")
+  h.eq(Style.iconColor(icons, "col", "ALT", "line"), Style.ICON_COLORS.line)
+  h.eq(Style.ICON_COLORS.fill, { 0.16, 0.16, 0.16, 0.9 })
+end)

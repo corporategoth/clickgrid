@@ -8,14 +8,23 @@ local MOUSE = { [1] = "mouse-left", [2] = "mouse-right", [3] = "mouse-middle",
                 WHEELUP = "mouse-wheelup", WHEELDOWN = "mouse-wheeldown" }
 local KEYS = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt" }
 
+-- A picture is drawn as separate layers, one per part, so each part can have its own color.
+local function picture(name, parts, label, wide)
+  local layers = {}
+  for i, part in ipairs(parts) do layers[i] = { part = part, texture = MEDIA .. name .. "-" .. part .. ".tga" } end
+  return { name = name, layers = layers, label = label, wide = wide }
+end
+
+local MOUSE_PARTS, KEY_PARTS = { "fill", "line", "hot" }, { "fill", "line" }
+
 function Icons.header(axis, key)
   if axis == "row" then
-    if MOUSE[key] then return { { texture = MEDIA .. MOUSE[key] .. ".tga", wide = false } } end
-    return { { texture = MEDIA .. "mouse-side.tga", label = tostring(key), wide = false } }
+    if MOUSE[key] then return { picture(MOUSE[key], MOUSE_PARTS, nil, false) } end
+    return { picture("mouse-side", MOUSE_PARTS, tostring(key), false) }
   end
   local out = {}
   for modifier in key:gmatch("[^-]+") do
-    out[#out + 1] = { texture = MEDIA .. "keycap.tga", label = KEYS[modifier], wide = true }
+    out[#out + 1] = picture("keycap", KEY_PARTS, KEYS[modifier], true)
   end
   return out
 end

@@ -57,6 +57,28 @@ function Options.setButtonName(button, name)
   changed()
 end
 
+-- target = { type = "rows"|"cols"|"row"|"col", button?, mods? }; the plural types mean all of them.
+local function iconTable(target, create)
+  local colors = S().headerIcons
+  if target.type == "rows" then return colors.row end
+  if target.type == "cols" then return colors.col end
+  local group, key = colors.rows, target.button
+  if target.type == "col" then group, key = colors.cols, target.mods end
+  if not group[key] and create then group[key] = {} end
+  return group[key] or {}
+end
+
+function Options.setIconColor(target, part, value)
+  iconTable(target, true)[part] = value
+  changed()
+end
+
+function Options.resetIconColors(target)
+  local colors = iconTable(target, false)
+  for part in pairs(ns.Style.ICON_COLORS) do colors[part] = nil end
+  changed()
+end
+
 -- axis is "rows" or "cols"; delta -1 moves up (or left), 1 down (or right).
 function Options.move(axis, key, delta)
   local visible = ns.Grid.model and ns.Grid.model[axis] or {}
@@ -106,6 +128,7 @@ local selected = {
   style = "default", styleButton = 1, styleMods = "",
   back = "grid", backButton = 1, backMods = "",
   labelButton = 1, labelMods = "", labelLine = "friend", labelText = "",
+  icon = "rows", iconButton = 1, iconMods = "CTRL",
 }
 
 local STYLE_TARGETS = {
@@ -361,6 +384,39 @@ local function textPage()
   })
 end
 
+local function iconPage()
+  local function target() return { type = selected.icon, button = selected.iconButton, mods = selected.iconMods } end
+  -- Shows what is in effect: this header's own color, else the one for all of them, else the picture's own.
+  local function effective(part)
+    local t = target()
+    local own = iconTable(t, false)[part]
+    if own then return own end
+    if t.type == "row" then return S().headerIcons.row[part] or ns.Style.ICON_COLORS[part] end
+    if t.type == "col" then return S().headerIcons.col[part] or ns.Style.ICON_COLORS[part] end
+    return ns.Style.ICON_COLORS[part]
+  end
+  local function part(name, key)
+    return color(name, function() return effective(key) end, function(v) Options.setIconColor(target(), key, v) end)
+  end
+  return group("Header icons", {
+    about = option("description", "Colors and opacity of the header pictures, used when headers are shown as icons. "
+      .. "Text on a picture uses the header text color, on the Text page."),
+    target = choice("Change the pictures of",
+      { rows = "All row headers", cols = "All column headers", row = "One row", col = "One column" },
+      function() return selected.icon end, function(v) selected.icon = v end,
+      { sorting = { "rows", "cols", "row", "col" } }),
+    button = choice("Row", buttonValues, function() return toChoice(selected.iconButton) end,
+      function(v) selected.iconButton = fromChoice(v) end,
+      { hidden = function() return selected.icon ~= "row" end }),
+    mods = choice("Column", MODS, function() return selected.iconMods end, function(v) selected.iconMods = v end,
+      { hidden = function() return selected.icon ~= "col" end }),
+    line = part("Outline", "line"),
+    fill = part("Fill", "fill"),
+    hot = part("Highlighted button", "hot"),
+    reset = option("execute", "Reset these colors", { func = function() Options.resetIconColors(target()) end }),
+  })
+end
+
 local function backgroundPage()
   local function B() return S().backgrounds end
   local function slot()
@@ -435,7 +491,7 @@ function Options.table()
   return {
     type = "group", name = "ClickGrid", childGroups = "tab",
     args = {
-      general = generalPage(), layout = layoutPage(), order = orderPage(), text = textPage(), background = backgroundPage(),
+      general = generalPage(), layout = layoutPage(), order = orderPage(), text = textPage(), icons = iconPage(), background = backgroundPage(),
       labels = labelPage(),
     },
   }

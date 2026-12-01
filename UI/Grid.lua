@@ -236,6 +236,7 @@ local function drawLine(line, cell, button, mods, blocks)
       end
       local icon = drawTexture("icon", newIcon, x + segment.border, top, segment.size, segment.size)
       icon:SetTexture(segment.icon)
+      icon:SetVertexColor(1, 1, 1, 1)
       icon:SetDesaturated(false)
       drawn[#drawn + 1] = icon
       casts[#casts + 1] = { object = icon, edge = edge, run = segment.run, kind = line.kind, button = button, mods = mods }
@@ -265,9 +266,13 @@ local function drawHeader(kind, text, key, x, y, width, height, horizontal, vert
   local size = headerIconSize(style)
   for _, part in ipairs(parts) do
     local partW = part.wide and size * 2 or size
-    local icon = drawTexture("icon", newIcon, x, y, partW, size)
-    icon:SetTexture(part.texture)
-    icon:SetDesaturated(false)
+    local axis = kind == "rowHeader" and "row" or "col"
+    for _, layer in ipairs(part.layers) do
+      local icon = drawTexture("icon", newIcon, x, y, partW, size)
+      icon:SetTexture(layer.texture)
+      icon:SetVertexColor(unpack(ns.Style.iconColor(settings.headerIcons, axis, key, layer.part)))
+      icon:SetDesaturated(false)
+    end
     if part.label then
       local labelStyle = {
         font = style.font, size = math.max(math.floor(size * 0.55), 8), outline = "OUTLINE",

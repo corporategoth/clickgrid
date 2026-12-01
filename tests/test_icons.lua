@@ -21,7 +21,26 @@ test("headers", function()
   local two = Icons.header("col", "CTRL-SHIFT")
   h.eq({ #two, two[1].label, two[2].label }, { 2, "Ctrl", "Shift" })
   h.eq(Icons.header("row", 9)[1].label, "9")
-  h.eq(Icons.header("row", 1)[1].texture:match("mouse%-left") ~= nil, true)
+  h.eq(Icons.header("row", 1)[1].name, "mouse-left")
   h.eq(Icons.header("row", 1)[1].label, nil)
-  h.eq(Icons.header("row", "WHEELUP")[1].texture:match("mouse%-wheelup") ~= nil, true)
+  h.eq(Icons.header("row", "WHEELUP")[1].name, "mouse-wheelup")
+end)
+
+local function parts(piece)
+  local out = {}
+  for i, layer in ipairs(piece.layers) do
+    out[i] = layer.part
+    local path = layer.texture:gsub("^Interface\\AddOns\\ClickGrid\\", ""):gsub("\\", "/")
+    local file = io.open(path, "rb")
+    if not file then error("missing " .. path) end
+    file:close()
+  end
+  return out
+end
+
+test("each header picture has separate parts, and every file exists", function()
+  for _, key in ipairs({ 1, 2, 3, 4, "WHEELUP", "WHEELDOWN" }) do
+    h.eq(parts(Icons.header("row", key)[1]), { "fill", "line", "hot" })
+  end
+  h.eq(parts(Icons.header("col", "ALT")[1]), { "fill", "line" })
 end)

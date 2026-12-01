@@ -330,3 +330,39 @@ test("debug reports the alignment and where each cast text is", function()
   h.eq(text:find("A much longer enemy spell: offset 4, box ", 1, true) ~= nil, true)
   h.eq(text:match("Medium name: offset 4, box %d+, drawn text [%d%.]+, cell %d+, justify LEFT") ~= nil, true)
 end)
+
+local function textures(w, pattern)
+  local out = {}
+  for _, o in ipairs(w.objects) do
+    if o.kind == "texture" and type(o.texture) == "string" and o:IsVisible() and o.texture:match(pattern) then
+      out[#out + 1] = o
+    end
+  end
+  return out
+end
+
+test("header pictures take the chosen colors, and cast icons stay untinted when textures are reused", function()
+  local w = mixed()
+  local s = w.ns.settings()
+  s.headers.row, s.castDisplay = "icons", "icon"
+  w.ns.Options.setIconColor({ type = "rows" }, "line", { 1, 0, 0, 0.5 })
+  w.ns.Options.setIconColor({ type = "row", button = 4 }, "hot", { 0, 1, 0, 1 })
+  w.flush()
+  local lines = textures(w, "mouse%-side%-line")
+  h.eq(#lines > 0, true)
+  for _, o in ipairs(lines) do h.eq(o.vertex, { 1, 0, 0, 0.5 }) end
+  local greens = 0
+  for _, o in ipairs(textures(w, "mouse%-side%-hot")) do
+    if o.vertex[1] == 0 and o.vertex[2] == 1 then greens = greens + 1 end
+  end
+  h.eq(greens, 1)
+  s.headers.row = "words"
+  for _ = 1, 3 do
+    w.ns.Refresh(); w.flush()
+    for _, o in ipairs(w.objects) do
+      if o.kind == "texture" and o.texture == 42 and o:IsVisible() then h.eq(o.vertex, { 1, 1, 1, 1 }) end
+    end
+  end
+  w.ns.Options.resetIconColors({ type = "rows" }); w.flush()
+  h.eq(next(s.headerIcons.row), nil)
+end)
