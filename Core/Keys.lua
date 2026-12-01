@@ -87,9 +87,9 @@ function Keys.arrange(keys, saved, axis)
   return out
 end
 
--- Swaps a key with the neighbor above or below it in `visible`, the order on screen. Returns the order to save:
--- the saved one, keys that are gone staying where they are, with the shown keys filling their places in the new order.
-function Keys.move(saved, visible, key, delta)
+-- Puts a key at a place in `visible`, the order on screen. Returns the order to save: the saved one, keys that are
+-- gone staying where they are, with the shown keys filling their places in the new order.
+function Keys.moveTo(saved, visible, key, place)
   local full, known = {}, {}
   for _, k in ipairs(saved or {}) do
     if not known[k] then full[#full + 1], known[k] = k, true end
@@ -108,14 +108,12 @@ function Keys.move(saved, visible, key, delta)
     end
   end
 
-  local shown, onGrid = {}, {}
-  for i, k in ipairs(visible) do shown[i], onGrid[k] = k, true end
-  for index, k in ipairs(shown) do
-    if k == key and shown[index + delta] then
-      shown[index], shown[index + delta] = shown[index + delta], k
-      break
-    end
+  local shown, onGrid, moving = {}, {}, false
+  for _, k in ipairs(visible) do
+    onGrid[k] = true
+    if k == key then moving = true else shown[#shown + 1] = k end
   end
+  if moving then table.insert(shown, math.max(1, math.min(place, #shown + 1)), key) end
   local next = 0
   for index, k in ipairs(full) do
     if onGrid[k] then
@@ -126,8 +124,16 @@ function Keys.move(saved, visible, key, delta)
   return full
 end
 
-local NAMES = { [1] = "Left", [2] = "Right", [3] = "Middle", WHEELUP = "Wheel Up", WHEELDOWN = "Wheel Down" }
+-- Swaps a key with the neighbor above (delta -1) or below (1) it. See moveTo.
+function Keys.move(saved, visible, key, delta)
+  local place
+  for index, k in ipairs(visible) do
+    if k == key then place = index end
+  end
+  return Keys.moveTo(saved, visible, key, place and place + delta or 1)
+end
 
+local NAMES = { [1] = "Left", [2] = "Right", [3] = "Middle", WHEELUP = "Wheel Up", WHEELDOWN = "Wheel Down" }
 local DEFAULT_BUTTONS = { [4] = "Back", [5] = "Forward" }
 local MOD_NAMES = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt" }
 

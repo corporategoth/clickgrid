@@ -4,6 +4,7 @@ local Grid = {}
 ns.Grid = Grid
 
 local MARGIN = 6
+Grid.MARGIN = MARGIN
 local SPACING = 2
 local MIN_WIDTH = 30
 local TARGET_KINDS = { enemy = true, enemyDead = true, friendDead = true }
@@ -324,7 +325,7 @@ local function handle(index)
 end
 
 local function drawHandles(model, layout)
-  local wanted = settings.layout.mode == "manual" and not settings.locked
+  local wanted = settings.layout.mode == "manual" and not settings.locked and not ns.EditMode.active
   local count = 0
   if wanted then
     for _, mods in ipairs(model.cols) do
@@ -374,7 +375,7 @@ end
 -- In the corner where the headers meet, or just outside the top left when there is no corner.
 local function drawGear(layout, empty)
   local gear = Grid.gear
-  local wanted = settings.gear and not (empty and settings.locked)
+  local wanted = settings.gear and not (empty and settings.locked) and not ns.EditMode.active
   gear:SetShown(wanted)
   gear:EnableMouse(wanted)
   if not wanted then return end
@@ -401,14 +402,17 @@ local function create()
   frame:SetClampedToScreen(true)
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", function(self)
-    if not settings.locked then self:StartMoving() end
+    if not settings.locked and not ns.EditMode.active then self:StartMoving() end
   end)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     savePosition()
     place()
   end)
-  frame:SetScript("OnUpdate", dragWidth)
+  frame:SetScript("OnUpdate", function()
+    dragWidth()
+    ns.EditMode.update()
+  end)
   frame:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" and rightClickOpens() then ns.Options.open() end
   end)
@@ -571,6 +575,7 @@ function Grid.rebuild(model, newSettings)
   if not drag then place() end
   drawHandles(model, layout)
   drawGear(layout, empty)
+  ns.EditMode.draw()
   Grid.applyLock(settings.locked)
   frame:SetShown(settings.shown)
   applyTarget()

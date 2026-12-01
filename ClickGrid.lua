@@ -122,12 +122,13 @@ SLASH_CLICKGRID1 = "/clickgrid"
 SlashCmdList.CLICKGRID = function(message)
   local command = (message or ""):lower():match("^%s*(%S*)")
   if command == "debug" then return showDebug() end
+  if command == "edit" then return ns.EditMode.toggle() end
   if COMMANDS[command] then
     COMMANDS[command](ns.settings())
     ns.Window.refresh()
     return ns.Refresh()
   end
-  if command ~= "" then say("commands: show, hide, lock, unlock, debug; or no command for settings") return end
+  if command ~= "" then say("commands: show, hide, lock, unlock, edit, debug; or no command for settings") return end
   ns.Options.open()
 end
 

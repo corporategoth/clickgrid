@@ -24,6 +24,7 @@ Restart the game the first time (a new addon is not picked up by `/reload`).
 | `/clickgrid` | Open the settings |
 | `/clickgrid show` / `hide` | Show or hide the grid |
 | `/clickgrid lock` / `unlock` | Lock it in place (clicks pass through) or let it be dragged |
+| `/clickgrid edit` | Start or end dragging rows and columns into a new order |
 | `/clickgrid debug` | A copy box with the target values, what was read from your bindings and where each text is |
 
 ## Reading a cell
@@ -48,11 +49,21 @@ Open them with `/clickgrid`, the gear at the grid's top left, or, if you turn it
 are also under the game's **Options > AddOns**. The gear can be turned off. Right-click is off to start with and can
 work while unlocked or always. With **Always**, a locked grid no longer lets mouse clicks through.
 
-They cover cell sizing (five modes), left, center or right cell alignment, row and column order, name or icon casts,
-word or icon headers, colors for the parts of the header icons, fonts and colors by kind, row, column or cell,
-backgrounds, lines between cells (with or without the headers), border, button names, hiding or dimming unlearned
-spells, and optionally dimming what you cannot cast right now (off by default). Settings are shared or per character,
-and can be copied from another character. Typed labels are always per character.
+| Tab | Holds |
+| --- | --- |
+| General | Show, lock, gear, right-click, unlearned spells, dimming what you cannot cast (off by default), sharing |
+| Layout | Cell sizing (five modes), spacing, alignment, headers, name or icon casts, row and column order |
+| Appearance | Fonts and colors, header icon colors, backgrounds, lines between cells, border |
+| Names & labels | Names for rows and columns, and your own text for any line of any cell |
+
+Settings are shared or per character, and can be copied from another character. Typed labels are always per
+character. A label can be set to **Always show** (on a line that follows the target) and to **Ignore dimming**;
+otherwise a label that replaces a cast dims when that cast would.
+
+## Reordering
+
+Use **Edit order on the grid** on the Layout tab, or `/clickgrid edit`. Drag the tab above a column or beside a row
+to where you want it, then click **Done**. Combat ends it. The Order buttons on the same tab move one step at a time.
 
 ## Development
 

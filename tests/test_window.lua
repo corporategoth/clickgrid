@@ -87,3 +87,17 @@ test("a slash command redraws the open window", function()
   h.eq(locked(), true)
   h.eq(w.libraryErrors, {})
 end)
+
+-- Closing the window from inside one of its own buttons must not upset Ace3, which redraws after the click.
+test("the window's edit button closes it and starts edit mode cleanly", function()
+  local w, Window = started()
+  w.ns.Options.open()
+  widgets(Window.container).TabGroup[1]:SelectTab("layout")
+  local button
+  for _, widget in ipairs(widgets(Window.container).Button) do
+    if widget.text:GetText() == "Edit order on the grid" then button = widget end
+  end
+  button:Fire("OnClick"); w.flush()
+  h.eq(w.libraryErrors, {})
+  h.eq({ w.env.ClickGridOptions:IsShown(), w.ns.EditMode.active }, { false, true })
+end)

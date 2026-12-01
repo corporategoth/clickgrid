@@ -23,6 +23,7 @@ UI\Game.lua
 Sources\Clicked.lua
 UI\Grid.lua
 UI\Castable.lua
+UI\EditMode.lua
 Options\Options.lua
 Options\Window.lua
 ClickGrid.lua

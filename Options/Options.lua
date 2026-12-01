@@ -95,10 +95,10 @@ function Options.setColumnName(mods, name)
   changed()
 end
 
--- axis is "rows" or "cols"; delta -1 moves up (or left), 1 down (or right).
-function Options.move(axis, key, delta)
+-- axis is "rows" or "cols". reorder(saved, visible) returns the order to save.
+local function reordered(axis, reorder)
   local visible = ns.Grid.model and ns.Grid.model[axis] or {}
-  S().order[axis] = ns.Keys.move(S().order[axis], visible, key, delta)
+  S().order[axis] = reorder(S().order[axis], visible)
   -- The page is redrawn before the grid is, so the model is brought up to date here.
   local onGrid, shown = {}, {}
   for _, k in ipairs(visible) do onGrid[k] = true end
@@ -107,6 +107,15 @@ function Options.move(axis, key, delta)
   end
   if ns.Grid.model then ns.Grid.model[axis] = shown end
   changed()
+end
+
+-- delta -1 moves up (or left), 1 down (or right).
+function Options.move(axis, key, delta)
+  reordered(axis, function(saved, visible) return ns.Keys.move(saved, visible, key, delta) end)
+end
+
+function Options.moveTo(axis, key, place)
+  reordered(axis, function(saved, visible) return ns.Keys.moveTo(saved, visible, key, place) end)
 end
 
 function Options.resetOrder()
@@ -344,6 +353,11 @@ local function orderPage()
   local args = {
     about = option("description", "The rows and columns on the grid now. One that is dropped keeps its place."),
   }
+  -- A frame later: starting closes this window, and Ace3 is still working with the button that was clicked.
+  args.edit = option("execute", "Edit order on the grid", {
+    width = "double", func = function() C_Timer.After(0, ns.EditMode.start) end,
+    desc = "Drag the tabs beside the grid. Click Done there to finish.",
+  })
   local function section(axis, title, back, forward, label)
     args[axis .. "Header"] = option("header", title)
     local keys = ns.Grid.model and ns.Grid.model[axis] or {}
