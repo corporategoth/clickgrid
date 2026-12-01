@@ -70,8 +70,9 @@ def contents(root, tag=None):
     out = {}
     for name in selected(root):
         data = (Path(root) / name).read_bytes()
-        if name.endswith(TEXT) and not name.startswith('Libs/'):
-            data = data.replace(b'@project-version@', number.encode())
+        if name.endswith(TEXT):
+            # As the packager does with -u: Unix line endings, vendored files included.
+            data = data.replace(b'\r\n', b'\n').replace(b'@project-version@', number.encode())
         out[name] = data
     changelog = Path(root) / 'CHANGELOG.md'
     if changelog.is_file():
@@ -160,7 +161,9 @@ def parity(root, tag):
                   for p in staged.rglob('*') if p.is_file()}
         number = tag or git(clone, 'describe', '--tags', '--always').strip()
         ours = {f'{NAME}/{n}': d for n, d in contents(clone, number).items()}
-    differences = [f'{n}: only the packager includes it' for n in theirs if n not in ours]
+    # Without a CHANGELOG.md in the checkout the packager writes one of its own.
+    differences = [f'{n}: only the packager includes it' for n in theirs
+                   if n not in ours and n != f'{NAME}/CHANGELOG.md']
     differences += [f'{n}: only this builder includes it' for n in ours if n not in theirs and
                     n != f'{NAME}/CHANGELOG.md']
     differences += [f'{n}: bytes differ' for n in ours if n in theirs and n != f'{NAME}/CHANGELOG.md'
