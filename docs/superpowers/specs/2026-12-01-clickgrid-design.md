@@ -304,6 +304,10 @@ Spacing follows the same rule as sizing. Dynamic spacing means widths come from 
 Fixed with entered sizes or Manual. The padding inside cells and the gap between them are settings in
 both cases **(my call)**.
 
+Cell contents align left, center or right; the default is left (agreed). With icons shown, the lines in a
+column that have an icon share one left edge, so the icons form a straight column under every alignment.
+The font setting shows each font name in that font (agreed).
+
 Headers do not follow cell sizing: the row header column is only as wide as it needs, each row header
 only as tall as its row needs, and column headers are one line. Column headers align left, center or
 right; row headers top, center or bottom. Both default to center.
