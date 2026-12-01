@@ -34,6 +34,16 @@ function Keys.parse(keybind)
   return button, table.concat(mods, "-")
 end
 
+-- Whether a button and modifiers are ones the grid has rows and columns for.
+function Keys.valid(button, mods)
+  local known = button == "WHEELUP" or button == "WHEELDOWN"
+      or (type(button) == "number" and button >= 1 and button <= 31 and button % 1 == 0)
+  if not known then return false end
+  if mods == "" then return true end
+  local _, canonical = Keys.parse(mods .. "-BUTTON1")
+  return canonical == mods
+end
+
 function Keys.slot(button, mods)
   return tostring(button) .. "|" .. mods
 end

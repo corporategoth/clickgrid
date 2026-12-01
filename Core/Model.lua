@@ -21,6 +21,10 @@ local function addRun(runs, entry)
       if run.unknown and not entry.unknown then
         run.unknown = false
         run.icon, run.ref, run.when = entry.icon, entry.ref, entry.when
+      elseif not entry.unknown and (entry.when ~= run.when or entry.ref ~= run.ref) then
+        -- The same name under other conditions: it can be cast if any of them allows it.
+        run.variants = run.variants or {}
+        run.variants[#run.variants + 1] = { text = entry.text, unknown = false, ref = entry.ref, when = entry.when }
       end
       return
     end
@@ -47,7 +51,10 @@ function Model.build(entries, overrides, dropEmpty, unlearned, order)
 
   local pinned = {}
   for key, override in pairs(overrides or {}) do
-    local slot, line = key:match("^(.*)|([^|]+)$")
+    local slot, line
+    if type(key) == "string" and type(override) == "table" then slot, line = key:match("^(.*)|([^|]+)$") end
+    -- One that names no cell of the grid is left in saved settings, and not drawn.
+    if slot and not ns.Keys.valid(splitSlot(slot)) then slot = nil end
     if slot then
       if override.hidden then
         if slots[slot] then slots[slot][line] = nil end

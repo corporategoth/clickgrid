@@ -15,6 +15,8 @@ local UNIT_EVENTS = { UNIT_POWER_UPDATE = "player", UNIT_PET = "player" }
 
 local enabled, ticker, frame, queued
 local memo, units, world, options = {}, {}, {}, nil
+-- Reused for every cast on every pass, so that the ticker makes little garbage.
+local facts, keys = {}, setmetatable({}, { __mode = "k" })
 
 local function number(value)
   value = ns.Game.read(value)
@@ -80,10 +82,14 @@ end
 
 local function predicate(run, kind)
   if kind == "special" then return false end
-  local facts = {}
+  for k in pairs(facts) do facts[k] = nil end
   local ref = run.ref
   if ref then
-    local key = ref.type .. ":" .. tostring(ref.id)
+    local key = keys[ref]
+    if not key then
+      key = ref.type .. ":" .. tostring(ref.id)
+      keys[ref] = key
+    end
     local cached = memo[key]
     if not cached then
       cached = ref.type == "item" and itemFacts(ref.id) or spellFacts(ref.id)
@@ -100,7 +106,7 @@ end
 function Dimmer.update()
   queued = false
   if not enabled then return end
-  memo = {}
+  for k in pairs(memo) do memo[k] = nil end
   units = { mouseover = ns.Game.unit("mouseover"), target = ns.Game.unit("target") }
   local inCombat = ns.Game.boolean(ns.Game.call(UnitAffectingCombat, "player"))
   local petOut = ns.Game.boolean(ns.Game.call(UnitIsVisible, "pet"))

@@ -103,7 +103,7 @@ function Wow.new(opts)
   local world = {
     objects = {}, setPoints = 0, timers = {}, tickers = {}, printed = {}, hooks = {},
     bindings = opts.bindings or {}, units = {}, secret = {}, spells = {}, unknown = {},
-    cooldowns = {}, outOfRange = {}, noPower = {}, inCombat = false,
+    cooldowns = {}, outOfRange = {}, noPower = {}, items = {}, inCombat = false,
   }
   local env = setmetatable({}, { __index = _G })
   world.env = env
@@ -205,7 +205,7 @@ function Wow.new(opts)
   env.C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and not world.unknown[id] end }
   env.C_Item = {
     GetItemInfo = function(v) return tostring(v), nil, nil, nil, nil, nil, nil, nil, nil, 7 end,
-    GetItemInfoInstant = function() return 123 end,
+    GetItemInfoInstant = function(v) if type(v) == "number" or world.items[v] then return 123 end return nil end,
     RequestLoadItemDataByID = function() end,
     IsUsableItem = function() return true, false end,
   }

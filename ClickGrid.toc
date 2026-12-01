@@ -22,6 +22,7 @@ Core\Config.lua
 Core\Castable.lua
 UI\Icons.lua
 UI\Game.lua
+UI\Report.lua
 Sources\Clicked.lua
 UI\Grid.lua
 UI\Castable.lua

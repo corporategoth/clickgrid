@@ -46,6 +46,10 @@ local function itemInfo(value)
   return input
 end
 
+local function isItem(name)
+  return ns.Game.spellInfo(name) == nil and ns.Game.call(C_Item and C_Item.GetItemInfoInstant, name) ~= nil
+end
+
 local env = {
   name = function(binding)
     if binding.actionType == "ITEM" then return (itemInfo(binding.action.itemValue)) end
@@ -53,7 +57,9 @@ local env = {
     return spellName(binding.action.spellValue)
   end,
   knowsBinding = function(binding) return ns.Game.isKnown(binding.action.spellValue) ~= false end,
-  knowsSpell = function(name) return ns.Game.isKnown(name) ~= false end,
+  -- /cast also uses items; a name that is an item and not a spell has nothing to learn.
+  knowsSpell = function(name) return isItem(name) or ns.Game.isKnown(name) ~= false end,
+  isItem = function(name) return isItem(name) end,
   icon = function(binding)
     if binding.actionType == "ITEM" then
       local _, icon = itemInfo(binding.action.itemValue)
@@ -90,6 +96,32 @@ function Source.read()
   end)
   if not done then return nil, "Clicked's bindings could not be read: " .. tostring(result) end
   return result
+end
+
+-- What Clicked has loaded, as it stores it, for /clickgrid debug.
+function Source.describe(lines)
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "Bindings Clicked has loaded, in its order:"
+  local ok, reason = Source.available()
+  if not ok then
+    lines[#lines + 1] = "  " .. reason
+    return
+  end
+  local done, problem = pcall(function()
+    for _, binding in Clicked:IterateActiveBindings() do
+      local action, targets = binding.action or {}, binding.targets or {}
+      local hover = targets.hovercast or {}
+      local frame = targets.hovercastEnabled
+          and string.format("%s %s", tostring(hover.hostility), tostring(hover.vitals)) or "no"
+      local line = string.format("  %s %s order %s, unit frames %s, elsewhere %s", tostring(binding.actionType),
+        tostring(binding.keybind), tostring(action.executionOrder), frame, targets.regularEnabled and "yes" or "no")
+      if binding.actionType == "MACRO" then
+        line = line .. ": " .. tostring(action.macroValue):gsub("[\r\n]+", " / ")
+      end
+      lines[#lines + 1] = line
+    end
+  end)
+  if not done then lines[#lines + 1] = "  could not be listed: " .. tostring(problem) end
 end
 
 -- Clicked calls ProcessActiveBindings after it reloads bindings.

@@ -56,18 +56,61 @@ local function fill(target, defaults)
   return target
 end
 
-function Config.init(db, charKey)
+-- A value of the wrong shape cannot be used. It is kept in db.damaged rather than discarded, and the default takes
+-- its place. false is a meaningful value ("inherit") wherever it is stored.
+local function setAside(db, holder, key, path)
+  if type(db.damaged) ~= "table" then db.damaged = {} end
+  db.damaged[path] = holder[key]
+  holder[key] = nil
+end
+
+local function wantTable(db, holder, key, path)
+  if holder[key] ~= nil and type(holder[key]) ~= "table" then setAside(db, holder, key, path) end
+end
+
+local function repair(db, target, defaults, path)
+  for key, value in pairs(defaults) do
+    local held = target[key]
+    if type(value) == "table" and held ~= nil and held ~= false then
+      if type(held) ~= "table" then setAside(db, target, key, path .. "." .. key)
+      else repair(db, held, value, path .. "." .. key) end
+    end
+  end
+end
+
+local function sound(db, holder, key, path)
+  wantTable(db, holder, key, path)
+  if holder[key] then repair(db, holder[key], Config.defaults(), path) end
+end
+
+-- oldKey is how the character was named by earlier builds; what was saved under it moves to charKey once.
+function Config.init(db, charKey, oldKey)
+  if db.version ~= nil and type(db.version) ~= "number" then setAside(db, db, "version", "version") end
+  sound(db, db, "shared", "shared")
+  wantTable(db, db, "chars", "chars")
+  db.chars = db.chars or {}
+  for key in pairs(db.chars) do
+    wantTable(db, db.chars, key, "chars." .. tostring(key))
+    local char = db.chars[key]
+    if char then
+      sound(db, char, "own", "chars." .. tostring(key) .. ".own")
+      wantTable(db, char, "overrides", "chars." .. tostring(key) .. ".overrides")
+    end
+  end
+  if oldKey and oldKey ~= charKey and not db.chars[charKey] and db.chars[oldKey] then
+    db.chars[charKey], db.chars[oldKey] = db.chars[oldKey], nil
+  end
+
   -- The first build with the right-click setting switched it on without being asked.
   if (db.version or 1) < 2 then
     local stored = { db.shared }
-    for _, char in pairs(db.chars or {}) do stored[#stored + 1] = char.own end
+    for _, char in pairs(db.chars) do stored[#stored + 1] = char.own end
     for _, settings in pairs(stored) do
       if settings.rightClick then settings.rightClick = "off" end
     end
     db.version = 2
   end
   db.shared = fill(db.shared or {}, Config.defaults())
-  db.chars = db.chars or {}
   local char = db.chars[charKey] or { useShared = true }
   char.overrides = char.overrides or {}
   if char.own then fill(char.own, Config.defaults()) end

@@ -266,18 +266,29 @@ local function paint(color, x, y, width, height, layer)
   texture:SetColorTexture(unpack(color))
 end
 
+-- How bright one way of casting a name is for the cast drawn.
+local function fadeOne(run, cast)
+  if run.unknown then return settings.unlearnedAlpha end
+  if dimPredicate and dimPredicate(run, cast.kind, cast.button, cast.mods) then return settings.dimUnusable.alpha end
+  return 1
+end
+
+-- The brightest of the ways the name can be cast.
+local function fade(run, cast)
+  local alpha = fadeOne(run, cast)
+  if run.variants then
+    for _, variant in ipairs(run.variants) do alpha = math.max(alpha, fadeOne(variant, cast)) end
+  end
+  return alpha
+end
+
 local function applyDim()
   for _, cast in ipairs(casts) do
-    local function fade(run)
-      if run.unknown then return settings.unlearnedAlpha end
-      if dimPredicate and dimPredicate(run, cast.kind, cast.button, cast.mods) then return settings.dimUnusable.alpha end
-      return 1
-    end
-    local alpha = fade(cast.run)
+    local alpha = fade(cast.run, cast)
     -- A typed label dims only when every cast it replaces would, as much as the brightest of them.
     if cast.run.follows then
       alpha = nil
-      for _, run in ipairs(cast.run.follows) do alpha = math.max(alpha or 0, fade(run)) end
+      for _, run in ipairs(cast.run.follows) do alpha = math.max(alpha or 0, fade(run, cast)) end
       alpha = alpha or 1
     end
     cast.object:SetAlpha(alpha)

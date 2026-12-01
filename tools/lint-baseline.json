@@ -41,6 +41,14 @@
       "message": "undefined global 'Clicked'",
       "path": "Sources/Clicked.lua",
       "severity": "warning",
+      "source": "for _, binding in Clicked:IterateActiveBindings() do",
+      "count": 1
+    },
+    {
+      "code": "undefined-global",
+      "message": "undefined global 'Clicked'",
+      "path": "Sources/Clicked.lua",
+      "severity": "warning",
       "source": "hooksecurefunc(Clicked, \"ProcessActiveBindings\", function() fn() end)",
       "count": 1
     },

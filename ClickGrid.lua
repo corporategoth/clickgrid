@@ -2,7 +2,9 @@
 
 local addonName, ns = ...
 
-local ADDON_EVENTS = { "SPELLS_CHANGED", "PLAYER_LOGIN", "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED" }
+local ADDON_EVENTS = {
+  "SPELLS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LOGIN", "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED",
+}
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_FACTION" }
 
 local queued, complained, loggedIn
@@ -33,6 +35,18 @@ local function readSources()
   return entries
 end
 
+-- Named as Clicked and its settings library name a character: first name and surname, with the realm unless names
+-- are unique across a region. The second value is the first-name-only key earlier builds used.
+local function characterKeys()
+  local name, surname
+  if UnitNameUnmodified then name, surname = UnitNameUnmodified("player") end
+  name = name or UnitName("player")
+  if surname and surname ~= "" then name = name .. " " .. surname end
+  local oldKey = UnitName("player") .. "-" .. GetRealmName()
+  if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() then return name, oldKey end
+  return name .. "-" .. GetRealmName(), oldKey
+end
+
 local function rebuild()
   queued = false
   if not loggedIn then return end
@@ -54,7 +68,10 @@ function ns.Refresh()
 end
 
 local function debugText()
-  local lines = { "ClickGrid debug", "", "Target values (value / hidden from addons):" }
+  local lines = {
+    "ClickGrid debug. It lists your macro names, items and typed labels: check it for names before you share it.",
+    "", "Target values (value / hidden from addons):",
+  }
   local calls = {
     { "UnitExists", UnitExists, "target" }, { "UnitIsDeadOrGhost", UnitIsDeadOrGhost, "target" },
     { "UnitIsFriend", UnitIsFriend, "player", "target" }, { "UnitCanAttack", UnitCanAttack, "player", "target" },
@@ -77,7 +94,9 @@ local function debugText()
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Text placement:"
   for _, line in ipairs(ns.Grid.describe()) do lines[#lines + 1] = line end
-  return table.concat(lines, "\n")
+  for _, line in ipairs(ns.Report.describe(ns.settings(), ns.overrides())) do lines[#lines + 1] = line end
+  -- "|" starts an escape code in the game's text boxes.
+  return (table.concat(lines, "\n"):gsub("|", "/"))
 end
 
 -- A window with the text selected, ready for Ctrl-C.
@@ -153,13 +172,14 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     ns.db = ClickGridDB
   elseif event == "PLAYER_LOGIN" then
     ns.db = ns.db or {}
-    ns.charKey = UnitName("player") .. "-" .. GetRealmName()
-    ns.Config.init(ns.db, ns.charKey)
+    local key, oldKey = characterKeys()
+    ns.charKey = key
+    ns.Config.init(ns.db, key, oldKey)
     loggedIn = true
     ns.Options.register()
     for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
     ns.Refresh()
-  elseif event == "SPELLS_CHANGED" then
+  elseif event == "SPELLS_CHANGED" or event == "PLAYER_EQUIPMENT_CHANGED" then
     ns.Refresh()
   elseif success ~= false then
     -- Only data we asked for matters; other addons load plenty. A failed load is not asked for again right away.
