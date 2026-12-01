@@ -64,7 +64,7 @@ test("unlearned spells and macro casts are flagged", function()
                  knowsSpell = function(n) return n ~= "Cannibalize" end }
   h.eq(t({ fx.binding{ keybind = "BUTTON1", type = "MACRO", macro = fx.PALADIN, frame = { "ANY", "ANY" } },
            fx.binding{ keybind = "BUTTON4", spell = "Y", frame = { "HELP", "ALIVE" } },
-           fx.binding{ keybind = "BUTTON1", spell = "Z", frame = { "HARM", "DEAD" } } }, e),
+           fx.binding{ keybind = "BUTTON1", spell = "Z", frame = { "HARM", "DEAD" }, order = 2 } }, e),
     { "1| enemy Holy Strike", "1| enemyDead Cannibalize ?", "1| enemyDead Z",
       "1| friend Flash of Light", "1| friendDead Redemption", "4| friend Y ?" })
 end)
@@ -77,11 +77,61 @@ test("items, names from /use and macro fallbacks are never unknown", function()
     { "3| global Run custom macro", "4| friend Bandage", "5| friend Potion" })
 end)
 
-test("macro pre-empts spells only on lines it fills", function()
-  h.eq(t({ fx.binding{ keybind = "BUTTON1", type = "MACRO", macro = "/cast [help]Heal;[harm]Smite", frame = { "ANY", "ANY" } },
-           fx.binding{ keybind = "BUTTON1", spell = "A", frame = { "HELP", "ALIVE" } },
-           fx.binding{ keybind = "BUTTON1", spell = "B", frame = { "HELP", "DEAD" } } }),
-    { "1| enemy Smite", "1| friend Heal", "1| friendDead B" })
+-- The rules below follow Clicked's BindingProcessor: GenerateBuckets and GetMacroForBindings.
+local function spell(name, over)
+  local o = { keybind = "BUTTON4", spell = name, frame = { "HELP", "ALIVE" } }
+  for k, v in pairs(over or {}) do o[k] = v end
+  return fx.binding(o)
+end
+
+local function mac(text, over)
+  local o = { keybind = "BUTTON4", type = "MACRO", macro = text, frame = { "ANY", "ANY" } }
+  for k, v in pairs(over or {}) do o[k] = v end
+  return fx.binding(o)
+end
+
+test("within one order, the first binding's command wins: other kinds are dropped", function()
+  h.eq(t({ spell("Frost Nova"), fx.binding{ keybind = "BUTTON4", type = "ITEM", item = "Healthstone",
+                                            frame = { "HELP", "ALIVE" } } }),
+    { "4| friend Frost Nova" })
+  h.eq(t({ spell("A", { global = true, frame = false }),
+           fx.binding{ keybind = "BUTTON4", type = "CANCELAURA", aura = "Ghost Wolf" } }), { "4| global A" })
+  -- A macro first drops every spell of that order, on lines it does not fill too.
+  h.eq(t({ mac("/cast [help]Flash of Light"), spell("Exorcism", { frame = { "HARM", "ALIVE" } }) }),
+    { "4| friend Flash of Light" })
+  -- A different order is its own group.
+  h.eq(t({ spell("Frost Nova"), fx.binding{ keybind = "BUTTON4", type = "ITEM", item = "Healthstone",
+                                            frame = { "HELP", "ALIVE" }, order = 2 } }),
+    { "4| friend Frost Nova", "4| friend Healthstone" })
+end)
+
+test("a macro hides a spell only when it runs first on that line", function()
+  -- Same order: macro text goes ahead of the spell's /cast, wherever the macro is listed.
+  h.eq(t({ spell("A"), spell("B", { frame = { "HELP", "DEAD" } }), mac("/cast [help]Heal;[harm]Smite") }),
+    { "4| enemy Smite", "4| friend Heal", "4| friendDead B" })
+  -- An earlier order runs first, so the spell is shown with the later macro.
+  h.eq(t({ spell("Blink", { order = 1 }), mac("/cast [help]Frost Nova", { order = 2 }) }),
+    { "4| friend Blink", "4| friend Frost Nova" })
+  h.eq(t({ mac("/cast [help]First", { order = 1 }), spell("Second", { order = 2 }) }), { "4| friend First" })
+end)
+
+test("a macro on one side hides nothing on the other", function()
+  h.eq(t({ mac("/cast Cleanse"),
+           fx.binding{ keybind = "BUTTON4", spell = "Judgement", global = true, order = 2 } }),
+    { "4| global Judgement", "4| global Run custom macro" })
+end)
+
+test("a macro that casts nothing hides nothing", function()
+  h.eq(t({ fx.binding{ keybind = "SHIFT-BUTTON4", spell = "Blink", global = true },
+           mac("/run Announce()", { keybind = "SHIFT-BUTTON4", frame = false, global = true,
+                                    macroName = "Announce" }) }),
+    { "4|SHIFT global Announce", "4|SHIFT global Blink" })
+end)
+
+test("a macro the grid cannot sort still hides what runs after it, if it casts", function()
+  h.eq(t({ mac("/castsequence A, B", { frame = false, global = true, macroName = "Rotation" }),
+           fx.binding{ keybind = "BUTTON4", spell = "Later", global = true, order = 2 } }),
+    { "4| global Rotation" })
 end)
 
 test("select versus spell on one click: first wins", function()

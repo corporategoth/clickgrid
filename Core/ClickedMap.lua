@@ -6,6 +6,18 @@ local Map = {}
 ns.ClickedMap = Map
 
 local SPECIAL = { UNIT_SELECT = "Select", UNIT_MENU = "Menu" }
+-- The command Clicked writes for each kind. A custom macro or an append writes none of its own.
+local PREFIX = { SPELL = "cast", ITEM = "use", CANCELAURA = "cancelaura" }
+local CASTING = { cast = true, use = true, castsequence = true, castrandom = true, userandom = true }
+
+local function castsAnything(text)
+  if type(text) ~= "string" then return false end
+  for line in text:gmatch("[^\r\n]+") do
+    local command = line:match("^%s*/(%a+)")
+    if command and CASTING[command:lower()] then return true end
+  end
+  return false
+end
 
 local function frameLines(hovercast)
   local hostility = hovercast and hovercast.hostility or "ANY"
@@ -55,6 +67,27 @@ function Map.entries(bindings, env)
     return held == group
   end
 
+  -- Within one execution order on one click and side, the first binding's command is the group's; Clicked drops
+  -- later bindings that need another one. Custom macros need none, so they are always kept.
+  local groups = {}
+  local function joins(side, binding)
+    local id = side .. "|" .. binding.keybind .. "|" .. tostring(binding.action.executionOrder or 1)
+    local prefix = PREFIX[binding.actionType]
+    local group = groups[id]
+    if not group then
+      group = { prefix = prefix }
+      groups[id] = group
+    end
+    return prefix == nil or prefix == group.prefix
+  end
+
+  -- owners[side][slot|line] is the earliest order at which a custom macro casts there.
+  local owners = { frame = {}, global = {} }
+  local function own(side, button, mods, line, order)
+    local place = ns.Keys.slot(button, mods) .. "|" .. line
+    if not owners[side][place] or order < owners[side][place] then owners[side][place] = order end
+  end
+
   local function add(binding, button, mods, line, text, extra)
     sequence = sequence + 1
     local entry = { button = button, mods = mods, line = line, text = text }
@@ -78,9 +111,18 @@ function Map.entries(bindings, env)
         when = { combat = combat, binding = binding },
       }
     end
+    local side = frame and "frame" or "global"
+    local order = binding.action.executionOrder or 1
     local function fallback()
       add(binding, button, mods, "global", binding.action.macroName or "Run custom macro",
           { source = "macro", icon = binding.action.macroIcon, when = { combat = loadCombat(binding), binding = binding } })
+      if castsAnything(binding.action.macroValue) then own(side, button, mods, "global", order) end
+    end
+    local function place(cast, line)
+      local extra = castExtra(cast)
+      add(binding, button, mods, line, cast.name, extra)
+      -- A cast the character has not learned does nothing, so it hides nothing.
+      if not extra.unknown then own(side, button, mods, line, order) end
     end
 
     if frame then
@@ -90,11 +132,11 @@ function Map.entries(bindings, env)
       end
       if not placed then return fallback() end
       for _, cast in ipairs(casts) do
-        for _, line in ipairs(cast.lines) do add(binding, button, mods, line, cast.name, castExtra(cast)) end
+        for _, line in ipairs(cast.lines) do place(cast, line) end
       end
     elseif global then
       if not casts then return fallback() end
-      for _, cast in ipairs(casts) do add(binding, button, mods, "global", cast.name, castExtra(cast)) end
+      for _, cast in ipairs(casts) do place(cast, "global") end
     end
   end
 
@@ -106,6 +148,10 @@ function Map.entries(bindings, env)
     local frame, global = sides(binding)
     if frame then frame = claim("frame", binding) end
     if global then global = claim("global", binding) end
+    if not SPECIAL[binding.actionType] then
+      if frame then frame = joins("frame", binding) end
+      if global then global = joins("global", binding) end
+    end
     if not frame and not global then return end
 
     local kind = binding.actionType
@@ -128,10 +174,15 @@ function Map.entries(bindings, env)
         when = { combat = loadCombat(binding), binding = binding },
       }
       local hovercast = binding.targets.hovercast
-      if frame and (not global or restricted(hovercast)) then
-        for _, line in ipairs(frameLines(hovercast)) do add(binding, button, mods, line, name, extra) end
+      local function with(side)
+        local out = { side = side }
+        for k, v in pairs(extra) do out[k] = v end
+        return out
       end
-      if global then add(binding, button, mods, "global", name, extra) end
+      if frame and (not global or restricted(hovercast)) then
+        for _, line in ipairs(frameLines(hovercast)) do add(binding, button, mods, line, name, with("frame")) end
+      end
+      if global then add(binding, button, mods, "global", name, with("global")) end
     end
   end
 
@@ -143,20 +194,17 @@ function Map.entries(bindings, env)
     return a.sequence < b.sequence
   end)
 
-  -- A custom macro runs ahead of the casts Clicked generates, so it owns every line it fills.
-  local owned = {}
-  local function place(entry)
-    return ns.Keys.slot(entry.button, entry.mods) .. "|" .. entry.line
-  end
-  for _, item in ipairs(found) do
-    if item.entry.source == "macro" and not item.entry.unknown then owned[place(item.entry)] = true end
-  end
-
+  -- A custom macro that casts, and runs before a spell's /cast on the same side and line (an earlier order, or
+  -- the same one, where macro text goes first), is what that click does: the spell is not shown there.
   local out = {}
   for _, item in ipairs(found) do
     local entry = item.entry
-    if not (entry.source == "spell" and owned[place(entry)]) then
-      entry.source = nil
+    local first
+    if entry.source == "spell" then
+      first = owners[entry.side][ns.Keys.slot(entry.button, entry.mods) .. "|" .. entry.line]
+    end
+    if not (first and first <= item.order) then
+      entry.source, entry.side = nil, nil
       out[#out + 1] = entry
     end
   end

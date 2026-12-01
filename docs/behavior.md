@@ -210,8 +210,12 @@ single macro holding all of its casts. For example:
 
 - Joined entries are ordered by Clicked's `executionOrder`, then configuration order. Repeated names are
   shown once.
-- Clicked runs custom macro text ahead of the spell casts it generates. So on any line a custom macro
-  fills, separate spell bindings for the same click are not shown on that line.
+- Within one execution order on one click and side, the first binding decides the command (`/cast`, `/use`,
+  `/cancelaura`, or none for a custom macro or append). Clicked drops later bindings that need another command, and
+  so does the grid.
+- Clicked runs custom macro text ahead of the casts it generates for the same order. So a spell is not shown on a
+  line where a custom macro on the same side casts at an earlier or the same order. A macro that runs later, sits on
+  the other side, or casts nothing hides no spell.
 - Where Clicked drops one of two conflicting bindings (select or menu against spells or macros on the same
   click and side), the grid drops the same one.
 - Bindings that differ only by combat, form or pet conditions stay joined. The grid never adds or removes

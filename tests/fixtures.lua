@@ -12,7 +12,7 @@ local nextUid = 0
 -- Builds a binding in Clicked's saved shape.
 function fx.binding(opts)
   nextUid = nextUid + 1
-  local frame = opts.frame
+  local frame = opts.frame or nil
   return {
     uid = opts.uid or nextUid,
     actionType = opts.type or "SPELL",
