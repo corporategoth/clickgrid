@@ -28,6 +28,7 @@ function Config.defaults()
     backgrounds = { rows = {}, cols = {}, cells = {} },
     border = { enabled = false, texture = "Blizzard Tooltip", size = 12, color = { 1, 1, 1, 1 } },
     headerAlign = { col = "CENTER", row = "MIDDLE" },
+    cellAlign = "LEFT",
     unlearned = "hide", unlearnedAlpha = 0.4,
     castDisplay = "name", iconSize = 0, iconBorder = true,
     headers = { row = "words", col = "words" },

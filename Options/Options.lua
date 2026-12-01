@@ -14,6 +14,7 @@ local MODS = {
 }
 local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
 local INHERIT = "inherit"
+local FONT_ITEM, FONT_BOX = "ClickGridFontItem", "ClickGridFontDropdown"
 
 local function S() return ns.settings() end
 
@@ -103,6 +104,39 @@ local function mediaList(kind)
     for _, name in ipairs(lib:List(kind)) do out[name] = name end
   end
   return out
+end
+
+-- Makes a widget's SetText draw each font name in that font. Anything else keeps the widget's own font.
+local function previewing(widget)
+  local setText = widget.SetText
+  local path, size, flags = widget.text:GetFont()
+  widget.SetText = function(self, text)
+    local lib = LibStub("LibSharedMedia-3.0", true)
+    local preview = text and lib and lib:IsValid("font", text) and lib:Fetch("font", text)
+    if preview then
+      self.text:SetFont(preview, size or 12, flags or "")
+    elseif path then
+      self.text:SetFont(path, size or 12, flags or "")
+    end
+    setText(self, text)
+  end
+  return widget
+end
+
+-- Two Ace3 widget types for the font setting: the entries in the open list, and the closed box.
+function Options.registerWidgets()
+  local gui = LibStub and LibStub("AceGUI-3.0", true)
+  if not gui or gui:GetWidgetVersion(FONT_ITEM) then return end
+  for kind, base in pairs({ [FONT_ITEM] = "Dropdown-Item-Toggle", [FONT_BOX] = "Dropdown" }) do
+    local construct = gui.WidgetRegistry[base]
+    if construct then
+      gui:RegisterWidgetType(kind, function()
+        local widget = construct()
+        widget.type = kind -- so released widgets return to their own pool
+        return previewing(widget)
+      end, 1)
+    end
+  end
 end
 
 -- Builders. `get` and `set` are per control.
@@ -220,6 +254,8 @@ local function layoutPage()
       function() return S().headers.row end, function(v) S().headers.row = v end),
     colHeaders = choice("Column headers", { words = "Words", icons = "Icons", none = "None" },
       function() return S().headers.col end, function(v) S().headers.col = v end),
+    cellAlign = choice("Cell alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
+      function() return S().cellAlign end, function(v) S().cellAlign = v end),
     colAlign = choice("Column header alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
       function() return S().headerAlign.col end, function(v) S().headerAlign.col = v end),
     rowAlign = choice("Row header alignment", { TOP = "Top", MIDDLE = "Center", BOTTOM = "Bottom" },
@@ -248,14 +284,14 @@ end
 local function textPage()
   local function get(prop) return styleTable(styleTarget())[prop] or nil end
   local function set(prop, value) Options.setStyle(styleTarget(), prop, value) end
-  local function selectProp(name, prop, values)
+  local function selectProp(name, prop, values, extra)
     return choice(name, function()
       local out = type(values) == "function" and values() or {}
       if type(values) == "table" then for k, v in pairs(values) do out[k] = v end end
       out[INHERIT] = "Inherit"
       return out
     end, function() return get(prop) or INHERIT end,
-    function(v) set(prop, v ~= INHERIT and v or nil) end)
+    function(v) set(prop, v ~= INHERIT and v or nil) end, extra)
   end
   return group("Text", {
     target = choice("Change the text of", STYLE_TARGETS, function() return selected.style end,
@@ -267,7 +303,8 @@ local function textPage()
       { hidden = function() return isPositional(selected.style, "col") end }),
     note = option("description",
       "The most specific setting wins: a row and column, then the kind of cast, then the row, then the column."),
-    font = selectProp("Font", "font", function() return mediaList("font") end),
+    font = selectProp("Font", "font", function() return mediaList("font") end,
+      { itemControl = FONT_ITEM, dialogControl = FONT_BOX }),
     size = slider("Size (0 = inherit)", 0, 64, 1, function() return get("size") or 0 end,
       function(v) set("size", v > 0 and v or nil) end),
     outline = selectProp("Outline", "outline", { NONE = "None", OUTLINE = "Thin", THICKOUTLINE = "Thick" }),
@@ -364,6 +401,7 @@ function Options.open()
     print("ClickGrid: the settings screen libraries did not load.")
     return
   end
+  Options.registerWidgets()
   if not Options.registered then
     Options.registered = true
     config:RegisterOptionsTable("ClickGrid", Options.table)

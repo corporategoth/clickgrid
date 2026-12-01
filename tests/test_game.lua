@@ -249,3 +249,75 @@ test("the debug window has a close button", function()
   close.scripts.OnClick(close)
   h.eq(w.env.ClickGridDebug:IsShown(), false)
 end)
+
+local MARGIN = 6
+
+-- Left edges (relative to their cell) of everything visible that matches, for one column.
+local function edges(w, mods, match)
+  local out = {}
+  local L, frame = w.ns.Grid.layout, w.ns.Grid.frame
+  for slot, cell in pairs(L.cells) do
+    if slot:match("|(.*)$") == mods then
+      for _, o in ipairs(w.objects) do
+        if o.parent == frame and o.point and o:IsVisible() and not o.isMeasure and match(o) then
+          local x, y = o.point[4] - MARGIN, -o.point[5] - MARGIN
+          if x >= cell.x and x < cell.x + cell.w and y >= cell.y and y < cell.y + cell.h then
+            out[#out + 1] = { left = x - cell.x, right = cell.x + cell.w - x - o.width }
+          end
+        end
+      end
+    end
+  end
+  return out
+end
+
+local function isText(o) return o.kind == "fontstring" and o.text ~= nil end
+local function isIcon(o) return o.kind == "texture" and o.texture == 42 end
+
+local function mixed()
+  local w = started{ bindings = {
+    fx.binding{ keybind = "BUTTON4", spell = "A", frame = { "HELP", "ALIVE" }, uid = 1 },
+    fx.binding{ keybind = "BUTTON4", spell = "A much longer enemy spell", frame = { "HARM", "ALIVE" }, uid = 2 },
+    fx.binding{ keybind = "BUTTON5", spell = "Medium name", global = true, uid = 3 } } }
+  w.units.target = { attackable = true }
+  w.fire("PLAYER_TARGET_CHANGED")
+  return w
+end
+
+local function values(list, side)
+  local out = {}
+  for _, e in ipairs(list) do out[e[side]] = true end
+  local keys = {}
+  for k in pairs(out) do keys[#keys + 1] = k end
+  table.sort(keys)
+  return keys
+end
+
+test("cell text is left aligned by default", function()
+  local w = mixed()
+  h.eq(w.ns.settings().cellAlign, "LEFT")
+  local found = edges(w, "", isText)
+  h.eq({ #found, values(found, "left") }, { 3, { 4 } })
+end)
+
+test("cell text can be right aligned or centered", function()
+  local w = mixed()
+  w.ns.settings().cellAlign = "RIGHT"
+  w.ns.Refresh(); w.flush()
+  h.eq(values(edges(w, "", isText), "right"), { 4 })
+  w.ns.settings().cellAlign = "CENTER"
+  w.ns.Refresh(); w.flush()
+  for _, e in ipairs(edges(w, "", isText)) do
+    if math.abs(e.left - e.right) > 1 then error("not centered: " .. e.left .. " / " .. e.right) end
+  end
+end)
+
+test("icons form a straight column under every alignment", function()
+  for _, align in ipairs({ "LEFT", "CENTER", "RIGHT" }) do
+    local w = mixed()
+    w.ns.settings().cellAlign, w.ns.settings().castDisplay = align, "both"
+    w.ns.Refresh(); w.flush()
+    local found = edges(w, "", isIcon)
+    h.eq({ align, #found, #values(found, "left") }, { align, 3, 1 })
+  end
+end)

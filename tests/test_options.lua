@@ -102,3 +102,37 @@ test("the dimming sliders are named for what they store", function()
   local args = O.table().args.general.args
   h.eq({ args.unlearnedAlpha.name, args.dimAlpha.name }, { "Unlearned spells: opacity", "Dimmed casts: opacity" })
 end)
+
+test("cell alignment can be chosen", function()
+  local w, O = started()
+  local control = O.table().args.layout.args.cellAlign
+  control.set(nil, "RIGHT")
+  h.eq({ w.ns.settings().cellAlign, control.get() }, { "RIGHT", "RIGHT" })
+end)
+
+test("the font list and the chosen font are shown in their own typeface", function()
+  local w, O = started()
+  for _, file in ipairs({ "Libs/LibStub/LibStub.lua", "Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
+                          "Libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua", "Libs/AceGUI-3.0/AceGUI-3.0.lua",
+                          "Libs/AceGUI-3.0/widgets/AceGUIWidget-DropDown-Items.lua",
+                          "Libs/AceGUI-3.0/widgets/AceGUIWidget-DropDown.lua" }) do
+    local chunk = assert(loadfile(file))
+    setfenv(chunk, w.env)
+    chunk("ClickGrid", {})
+  end
+  local media = w.env.LibStub("LibSharedMedia-3.0")
+  media:Register("font", "Test Font", "Interface\\Fonts\\test.ttf")
+  O.registerWidgets()
+  local gui = w.env.LibStub("AceGUI-3.0")
+  local control = O.table().args.text.args.font
+  h.eq({ control.itemControl, control.dialogControl }, { "ClickGridFontItem", "ClickGridFontDropdown" })
+  local item = gui:Create(control.itemControl)
+  item:SetText("Test Font")
+  h.eq({ item.text.font, item:GetText() }, { "Interface\\Fonts\\test.ttf", "Test Font" })
+  local box = gui:Create(control.dialogControl)
+  box:SetList({ ["Test Font"] = "Test Font", inherit = "Inherit" }, nil, control.itemControl)
+  box:SetValue("Test Font")
+  h.eq(box.text.font, "Interface\\Fonts\\test.ttf")
+  box:SetValue("inherit")
+  h.eq(box.text.font ~= "Interface\\Fonts\\test.ttf", true)
+end)

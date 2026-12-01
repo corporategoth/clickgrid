@@ -42,6 +42,13 @@ function Object:GetAlpha() return self.alpha end
 function Object:SetText(t) self.text = t end
 function Object:GetText() return self.text end
 function Object:SetFont(path, size, flags) self.font, self.fontSize, self.flags = path, size, flags; return true end
+function Object:GetFont() return self.font, self.fontSize, self.flags end
+function Object:GetName() return self.name end
+function Object:GetFrameLevel() return 1 end
+function Object:GetChildren() end
+function Object:CreateAnimationGroup() return new(self.world, "animation", self) end
+function Object:GetFontString() self.fontString = self.fontString or new(self.world, "fontstring", self); return self.fontString end
+function Object:GetVerticalScroll() return 0 end
 function Object:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
 function Object:SetWidth(w) self.width = w end
 function Object:GetWidth() return self.width or 0 end
@@ -73,8 +80,23 @@ function Wow.new(opts)
   world.env = env
   env._G = env
 
-  env.CreateFrame = function(kind, name, parent) local o = new(world, kind, parent); if name then env[name] = o end return o end
+  env.CreateFrame = function(kind, name, parent, template)
+    local o = new(world, kind, parent)
+    o.name = name
+    if name then env[name] = o end
+    -- The dropdown template creates named children that Ace3 looks up.
+    if name and template == "UIDropDownMenuTemplate" then
+      for _, part in ipairs({ "Left", "Middle", "Right", "Button", "Text" }) do
+        local child = new(world, part == "Text" and "fontstring" or "frame", o)
+        child.font, child.fontSize, child.flags = "Fonts\\default.ttf", 10, ""
+        env[name .. part] = child
+      end
+    end
+    return o
+  end
   env.UIParent = new(world, "frame")
+  env.GetLocale = function() return "enUS" end
+  env.C_UIFileAsset = { IsKnownFile = function() return true end }
   env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
   env.SlashCmdList = {}
   env.print = function(...) world.printed[#world.printed + 1] = table.concat({ ... }, " ") end

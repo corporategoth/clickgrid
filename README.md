@@ -44,7 +44,7 @@ cell shows the macro's name. "My labels" in the settings replaces any line with 
 
 ## Settings
 
-Cell sizing (five modes), name or icon casts, word or icon headers, fonts and colors by kind, row, column or cell,
+Cell sizing (five modes), left, center or right cell alignment, name or icon casts, word or icon headers, fonts and colors by kind, row, column or cell,
 backgrounds, border, button names, hiding or dimming unlearned spells, and optionally dimming what you cannot cast
 right now (off by default). Settings are shared or per character, and can be copied from another character.
 Typed labels are always per character.
