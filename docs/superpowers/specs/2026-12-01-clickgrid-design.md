@@ -86,11 +86,19 @@ separately **(my call)**. It never hides, moves or resizes anything.
 
 - Look: the same fade as unlearned dimming, with its own strength (default 40%); icons are also
   desaturated. On a joined line only the affected casts fade **(my call)**.
-- Cooldown: use only the flags Rotation Master's notes record as never secret (`isEnabled`, `isActive`,
-  `isOnGCD` from `C_Spell.GetSpellCooldown`). The global cooldown alone does not dim. Cooldown start and
-  duration can be secret in combat and are never read; there are no countdowns.
-- Resource and other usability: `C_Spell.IsSpellUsable`. Range: `C_Spell.IsSpellInRange`. The notes list
-  both as not restricted; range has not been verified in game for this purpose.
+- **Do it the way Rotation Master does** (agreed). Its code already handles Forever, so adapt it rather than
+  inventing new rules, and keep its copyright notice on adapted code. ClickGrid does not require Rotation
+  Master to be installed **(my call)**. Sources in the `rotationmaster` repository:
+  - `Core/action_policy.lua` (`buildReadiness`): a cast is ready when known, usable, off cooldown and in range.
+  - `Platform:IsSpellUsable` (see `Conditions/spell_usable.lua`): returns usable and lacking-resource from
+    `C_Spell.IsSpellUsable` / `IsUsableSpell`, which also covers form and reactive requirements.
+  - `Platform/spells.lua` (`IsSpellReady`, `flagReadiness`): uses cooldown times when readable, where a
+    cooldown ending within the global cooldown counts as ready. When times are hidden it uses the
+    never-secret flags. `isOnGCD` alone is not trustworthy when polled, so it also checks that a global
+    cooldown is actually running.
+  - `Platform/spells.lua` (`IsSpellKnown`) for learned spells, `Platform/range.lua` for range,
+    `IsItemReady` and `GetItemRangeState` for items, and `CanReadValue` for secrets.
+- No countdowns are shown.
 - A cast bound only for or against certain states also dims when those do not hold: combat (Clicked's
   load setting, or `combat`/`nocombat` in a macro clause), and Clicked's form and pet settings
   **(my call)**.
