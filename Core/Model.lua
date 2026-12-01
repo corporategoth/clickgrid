@@ -3,6 +3,7 @@ local Model = {}
 ns.Model = Model
 
 local LINES = { "friend", "friendDead", "enemy", "enemyDead", "global", "special" }
+local TARGET_LINES = { friendDead = true, enemy = true, enemyDead = true }
 local BASE_ROWS = { 1, 3, 2, 5, 4 }
 local BASE_COLS = { "", "CTRL", "SHIFT", "ALT" }
 
@@ -42,13 +43,24 @@ function Model.build(entries, overrides, dropEmpty, unlearned, order)
     end
   end
 
+  local pinned = {}
   for key, override in pairs(overrides or {}) do
     local slot, line = key:match("^(.*)|([^|]+)$")
     if slot then
       if override.hidden then
         if slots[slot] then slots[slot][line] = nil end
       elseif override.text and override.text ~= "" then
-        linesFor(slot)[line] = { { text = override.text, unknown = false } }
+        local lines = linesFor(slot)
+        -- The label remembers the casts it replaces, so that it can dim when they would.
+        local run = { text = override.text, unknown = false }
+        if not override.noDim then run.follows = lines[line] end
+        if override.always and TARGET_LINES[line] then
+          lines[line] = nil
+          pinned[slot] = pinned[slot] or {}
+          pinned[slot][line] = run
+        else
+          lines[line] = { run }
+        end
       end
     end
   end
@@ -56,6 +68,15 @@ function Model.build(entries, overrides, dropEmpty, unlearned, order)
   local cells, usedRows, usedCols = {}, {}, {}
   for slot, lines in pairs(slots) do
     local cell
+    -- Labels that always show, in the order of the lines they were typed for.
+    for _, line in ipairs(LINES) do
+      local run = pinned[slot] and pinned[slot][line]
+      if run then
+        cell = cell or { runs = {} }
+        cell.pinned = cell.pinned or {}
+        cell.pinned[#cell.pinned + 1] = { kind = line, text = run.text, runs = { run } }
+      end
+    end
     for _, line in ipairs(LINES) do
       local runs = lines[line]
       if runs then

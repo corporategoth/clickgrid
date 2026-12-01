@@ -18,7 +18,7 @@ local function shapeOf(cell)
   for _, kind in ipairs(MIDDLE) do
     if cell[kind] then middle = middle + 1 end
   end
-  return cell.friend ~= nil, target, middle
+  return cell.friend ~= nil, target, middle + #(cell.pinned or {})
 end
 
 function Layout.compute(model, cfg, measure)
@@ -66,6 +66,11 @@ function Layout.compute(model, cfg, measure)
             tallest = math.max(tallest, hh)
             measured[slot][kind] = true
           end
+        end
+        for _, label in ipairs(cell.pinned or {}) do
+          local w, hh = measure(label.text, label.kind, button, mods, label.runs)
+          textW[mods] = math.max(textW[mods], w)
+          tallest = math.max(tallest, hh)
         end
         local top, bottom, middle = shapeOf(cell)
         anyTop, anyBottom = anyTop or top, anyBottom or bottom
@@ -128,6 +133,12 @@ function Layout.compute(model, cfg, measure)
             put(kind, at)
             at = at + step
           end
+        end
+        for _, label in ipairs(cell.pinned or {}) do
+          lines[#lines + 1] = {
+            kind = label.kind, text = label.text, runs = label.runs, y = at, h = step, pinned = true,
+          }
+          at = at + step
         end
         for _, kind in ipairs(TARGETS) do
           if cell[kind] then put(kind, height - padding - step) end

@@ -241,7 +241,7 @@ local function drawLine(line, cell, button, mods, blocks)
     end
     x = x + w
   end
-  if TARGET_KINDS[line.kind] then
+  if TARGET_KINDS[line.kind] and not line.pinned then
     for _, object in ipairs(drawn) do targeted[#targeted + 1] = { object = object, kind = line.kind } end
   end
 end
@@ -291,11 +291,17 @@ end
 
 local function applyDim()
   for _, cast in ipairs(casts) do
-    local alpha = 1
-    if cast.run.unknown then
-      alpha = settings.unlearnedAlpha
-    elseif dimPredicate and dimPredicate(cast.run, cast.kind, cast.button, cast.mods) then
-      alpha = settings.dimUnusable.alpha
+    local function fade(run)
+      if run.unknown then return settings.unlearnedAlpha end
+      if dimPredicate and dimPredicate(run, cast.kind, cast.button, cast.mods) then return settings.dimUnusable.alpha end
+      return 1
+    end
+    local alpha = fade(cast.run)
+    -- A typed label dims only when every cast it replaces would, as much as the brightest of them.
+    if cast.run.follows then
+      alpha = nil
+      for _, run in ipairs(cast.run.follows) do alpha = math.max(alpha or 0, fade(run)) end
+      alpha = alpha or 1
     end
     cast.object:SetAlpha(alpha)
     if cast.object.SetDesaturated and not cast.object.SetText then cast.object:SetDesaturated(alpha < 1) end

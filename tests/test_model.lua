@@ -23,7 +23,8 @@ test("override replaces, hides, creates", function()
   local m = Model.build({ e(1, "", "friend", "A"), e(1, "", "enemy", "B") }, {
     ["1||friend"] = { text = "Mine" }, ["1||enemy"] = { hidden = true }, ["5|CTRL|global"] = { text = "New" } }, true, "hide")
   h.eq(m.cells["1|"].friend, "Mine")
-  h.eq(m.cells["1|"].runs.friend, { { text = "Mine", unknown = false } })
+  h.eq(m.cells["1|"].runs.friend,
+    { { text = "Mine", unknown = false, follows = { { text = "A", unknown = false } } } })
   h.eq(m.cells["1|"].enemy, nil)
   h.eq(m.cells["5|CTRL"].global, "New")
   h.eq(m.rows, { 1, 5 })

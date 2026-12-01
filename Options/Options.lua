@@ -39,12 +39,19 @@ end
 local function toChoice(button) return button == "WHEELUP" and 32 or button == "WHEELDOWN" and 33 or button end
 local function fromChoice(value) return value == 32 and "WHEELUP" or value == 33 and "WHEELDOWN" or value end
 
-function Options.setOverride(button, mods, line, text, hidden)
+-- Only a line that follows the target can be left out, so only those offer "Always show".
+local PINNABLE = { friendDead = true, enemy = true, enemyDead = true }
+
+-- flags = { always = true?, noDim = true? }
+function Options.setOverride(button, mods, line, text, hidden, flags)
   local key = ns.Keys.slot(button, mods) .. "|" .. line
   if hidden then
     ns.overrides()[key] = { hidden = true }
   elseif text and text ~= "" then
-    ns.overrides()[key] = { text = text }
+    ns.overrides()[key] = {
+      text = text, always = (flags and flags.always and PINNABLE[line]) and true or nil,
+      noDim = (flags and flags.noDim) and true or nil,
+    }
   else
     ns.overrides()[key] = nil
   end
@@ -136,7 +143,7 @@ end
 local selected = {
   style = "default", styleButton = 1, styleMods = "",
   back = "grid", backButton = 1, backMods = "",
-  labelButton = 1, labelMods = "", labelLine = "friend", labelText = "",
+  labelButton = 1, labelMods = "", labelLine = "friend", labelText = "", labelAlways = false, labelNoDim = false,
   icon = "rows", iconButton = 1, iconMods = "CTRL",
 }
 
@@ -509,7 +516,7 @@ local function labelPage()
   local function add(hidden)
     if not hidden and selected.labelText == "" then return end
     Options.setOverride(selected.labelButton, selected.labelMods, selected.labelLine,
-      selected.labelText, hidden)
+      selected.labelText, hidden, { always = selected.labelAlways, noDim = selected.labelNoDim })
   end
   local args = {
     about = option("description",
@@ -523,6 +530,14 @@ local function labelPage()
       get = function() return selected.labelText end,
       set = function(_, v) selected.labelText = v or "" end,
     }),
+    always = toggle("Always show", function() return selected.labelAlways end,
+      function(v) selected.labelAlways = v end, {
+        desc = "Show the label whatever you have targeted, on a line of its own.",
+        hidden = function() return not PINNABLE[selected.labelLine] end,
+      }),
+    noDim = toggle("Ignore dimming", function() return selected.labelNoDim end,
+      function(v) selected.labelNoDim = v end,
+      { desc = "Off: a label that replaces a cast dims when that cast would." }),
     add = option("execute", "Set label", { func = function() add(false) end }),
     hide = option("execute", "Hide this line", { func = function() add(true) end }),
     listHeader = option("header", "Your labels (click one to remove it)"),
@@ -534,9 +549,13 @@ local function labelPage()
   for index, key in ipairs(keys) do
     local button, mods, line = key:match("^([^|]+)|([^|]*)|(.+)$")
     local override = ns.overrides()[key]
-    args["label" .. index] = option("execute", string.format("%s %s, %s: %s",
+    local notes = {}
+    if override.always then notes[#notes + 1] = "always shown" end
+    if override.noDim then notes[#notes + 1] = "no dimming" end
+    local note = #notes > 0 and (" (" .. table.concat(notes, ", ") .. ")") or ""
+    args["label" .. index] = option("execute", string.format("%s %s, %s: %s%s",
       columnName(mods), ns.Keys.buttonName(tonumber(button) or button, S().buttonNames), LINES[line] or line,
-      override.hidden and "(hidden)" or override.text), {
+      override.hidden and "(hidden)" or override.text, note), {
       width = "full", func = function() Options.removeOverride(key) end,
     })
   end
