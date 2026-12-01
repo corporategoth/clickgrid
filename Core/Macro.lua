@@ -72,6 +72,7 @@ function Macro.parse(text)
       for clause in (argument .. ";"):gmatch("([^;]*);") do
         local cast = readClause(clause)
         if not cast then return nil end
+        if command == "use" then cast.item = true end
         casts[#casts + 1] = cast
       end
     end
