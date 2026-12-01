@@ -84,7 +84,7 @@ end)
 
 test("line settings can be changed", function()
   local w = started()
-  local args = w.ns.Options.table().args.background.args
+  local args = w.ns.Options.table().args.appearance.args.lines.args
   args.linesOn.set(nil, true)
   args.linesHeaders.set(nil, false)
   args.linesThickness.set(nil, 3)

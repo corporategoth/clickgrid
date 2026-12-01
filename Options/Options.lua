@@ -249,6 +249,11 @@ local function group(name, args)
   return option("group", name, { args = args })
 end
 
+-- A titled box inside a tab.
+local function box(name, args)
+  return option("group", name, { args = args, inline = true })
+end
+
 local function generalPage()
   local args = {
     shown = toggle("Show the grid", function() return S().shown end, function(v) S().shown = v end),
@@ -331,7 +336,7 @@ local function layoutPage()
       function(v) L().manualWidths[mods] = v >= 30 and v or nil end,
       { hidden = function() return L().mode ~= "manual" end })
   end
-  return group("Layout", args)
+  return box("Cells and headers", args)
 end
 
 -- Rebuilt each time the screen is drawn, so it lists what is on the grid now.
@@ -359,13 +364,13 @@ local function orderPage()
   section("rows", "Rows", "Up", "Down", function(key) return ns.Keys.buttonName(key, S().buttonNames) end)
   section("cols", "Columns", "Left", "Right", columnName)
   args.reset = option("execute", "Reset order", { func = Options.resetOrder })
-  return group("Order", args)
+  return box("Order", args)
 end
 
 -- A name box for every row and column that is common, renamed or on the grid.
 local function namesPage()
   local args = { about = option("description", "Names for word headers. Leave one blank for the usual name.") }
-  local function box(id, key, usual, read, write, wanted)
+  local function nameBox(id, key, usual, read, write, wanted)
     args[id] = option("input", usual, {
       get = function() return read(key) end,
       set = function(_, v)
@@ -386,7 +391,7 @@ local function namesPage()
   for button = 6, 31 do buttons[#buttons + 1] = button end
   buttons[#buttons + 1], buttons[#buttons + 2] = "WHEELUP", "WHEELDOWN"
   for _, button in ipairs(buttons) do
-    box("row" .. button, button, ns.Keys.buttonName(button),
+    nameBox("row" .. button, button, ns.Keys.buttonName(button),
       function(key) return ns.Keys.buttonName(key, S().buttonNames) end, Options.setButtonName,
       function(key)
         return (type(key) == "number" and key <= 5) or S().buttonNames[key] ~= nil or onGrid("rows", key)
@@ -394,10 +399,10 @@ local function namesPage()
   end
   args.colNamesHeader = option("header", "Column names")
   for index, mods in ipairs(MOD_ORDER) do
-    box("col" .. index, mods, ns.Keys.columnName(mods), columnName, Options.setColumnName,
+    nameBox("col" .. index, mods, ns.Keys.columnName(mods), columnName, Options.setColumnName,
       function(key) return index <= 4 or S().colNames[key] ~= nil or onGrid("cols", key) end)
   end
-  return group("Names", args)
+  return box("Names", args)
 end
 
 local function isPositional(which, wanted)
@@ -416,7 +421,7 @@ local function textPage()
     end, function() return get(prop) or INHERIT end,
     function(v) set(prop, v ~= INHERIT and v or nil) end, extra)
   end
-  return group("Text", {
+  return box("Text", {
     target = choice("Change the text of", STYLE_TARGETS, function() return selected.style end,
       function(v) selected.style = v end),
     button = choice("Row", buttonValues, function() return toChoice(selected.styleButton) end,
@@ -452,7 +457,7 @@ local function iconPage()
     return color(name, function() return effective(key) end, function(v) Options.setIconColor(target(), key, v) end,
                  extra)
   end
-  return group("Header icons", {
+  return box("Header icons", {
     about = option("description", "Colors and opacity of the header pictures, used when headers are shown as icons. "
       .. "Text on a picture uses the header text color, on the Text page."),
     target = choice("Change the pictures of",
@@ -481,8 +486,7 @@ local function backgroundPage()
     if selected.back == "col" then return B().cols, selected.backMods end
     return B().cells, ns.Keys.slot(selected.backButton, selected.backMods)
   end
-  local function border() return S().border end
-  return group("Backgrounds and lines", {
+  return box("Backgrounds", {
     target = choice("Background of", { grid = "The whole grid", row = "A row", col = "A column", cell = "One cell" },
       function() return selected.back end, function(v) selected.back = v end),
     button = choice("Row", buttonValues, function() return toChoice(selected.backButton) end,
@@ -492,7 +496,12 @@ local function backgroundPage()
       { hidden = function() return isPositional(selected.back, "col") end }),
     color = color("Color", function() local t, k = slot(); return t[k] end, function(v) local t, k = slot(); t[k] = v end),
     clear = option("execute", "No background", { func = function() local t, k = slot(); t[k] = nil; changed() end }),
-    linesHeader = option("header", "Lines between cells"),
+  })
+end
+
+local function linesPage()
+  local function border() return S().border end
+  return box("Lines and border", {
     linesOn = toggle("Show cell lines", function() return S().lines.enabled end,
       function(v) S().lines.enabled = v end),
     linesColor = color("Line color", function() return S().lines.color end, function(v) S().lines.color = v end),
@@ -559,17 +568,21 @@ local function labelPage()
       width = "full", func = function() Options.removeOverride(key) end,
     })
   end
-  return group("My labels", args)
+  return box("My labels", args)
 end
 
+-- Boxes get their order from when they are built, so each tab builds its own from the top down.
 function Options.table()
   order = 0
+  local general = generalPage()
+  local layout = group("Layout", { cells = layoutPage(), order = orderPage() })
+  local appearance = group("Appearance", {
+    text = textPage(), icons = iconPage(), backgrounds = backgroundPage(), lines = linesPage(),
+  })
+  local names = group("Names & labels", { names = namesPage(), labels = labelPage() })
   return {
     type = "group", name = "ClickGrid", childGroups = "tab",
-    args = {
-      general = generalPage(), layout = layoutPage(), order = orderPage(), text = textPage(), icons = iconPage(), background = backgroundPage(),
-      labels = labelPage(), names = namesPage(),
-    },
+    args = { general = general, layout = layout, appearance = appearance, names = names },
   }
 end
 

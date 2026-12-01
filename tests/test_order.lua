@@ -55,17 +55,17 @@ end)
 
 test("the order page lists what is on the grid, with the ends disabled", function()
   local w = started()
-  local args = w.ns.Options.table().args.order.args
+  local args = w.ns.Options.table().args.layout.args.order.args
   h.eq({ args.rows1.name, args.rows2.name, args.cols1.name, args.cols2.name }, { "Forward", "Back", "Normal", "Ctrl" })
   h.eq({ args.rows1up.disabled, args.rows1down.disabled, args.rows2down.disabled }, { true, false, true })
   args.rows2up.func(); w.flush()
-  h.eq(w.ns.Options.table().args.order.args.rows1.name, "Back")
+  h.eq(w.ns.Options.table().args.layout.args.order.args.rows1.name, "Back")
 end)
 
 -- AceGUI wraps one control at a time, so each entry must fill its line closely enough that the next one cannot start on it.
 test("each entry on the order page takes a line of its own at any window width", function()
   local w = started()
-  local args = w.ns.Options.table().args.order.args
+  local args = w.ns.Options.table().args.layout.args.order.args
   for _, id in ipairs({ "rows1", "rows2", "cols1", "cols2" }) do
     local label, back, forward = args[id], args[id .. "up"], args[id .. "down"]
     h.eq({ label.width, back.width, forward.width }, { "relative", "relative", "relative" })

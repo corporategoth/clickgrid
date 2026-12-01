@@ -105,7 +105,7 @@ end)
 
 test("cell alignment can be chosen", function()
   local w, O = started()
-  local control = O.table().args.layout.args.cellAlign
+  local control = O.table().args.layout.args.cells.args.cellAlign
   control.set(nil, "RIGHT")
   h.eq({ w.ns.settings().cellAlign, control.get() }, { "RIGHT", "RIGHT" })
 end)
@@ -124,7 +124,7 @@ test("the font list and the chosen font are shown in their own typeface", functi
   media:Register("font", "Test Font", "Interface\\Fonts\\test.ttf")
   O.registerWidgets()
   local gui = w.env.LibStub("AceGUI-3.0")
-  local control = O.table().args.text.args.font
+  local control = O.table().args.appearance.args.text.args.font
   h.eq({ control.itemControl, control.dialogControl }, { "ClickGridFontItem", "ClickGridFontDropdown" })
   local item = gui:Create(control.itemControl)
   item:SetText("Test Font")
@@ -139,7 +139,7 @@ end)
 
 test("the highlight color is offered only for pictures that have a highlight", function()
   local _, O = started()
-  local args = O.table().args.icons.args
+  local args = O.table().args.appearance.args.icons.args
   for _, case in ipairs({ { "rows", false }, { "row", false }, { "cols", true }, { "col", true } }) do
     args.target.set(nil, case[1])
     h.eq({ case[1], args.hot.hidden() }, { case[1], case[2] })
@@ -171,4 +171,29 @@ end)
 test("right-clicking the grid does nothing unless turned on", function()
   local w = started()
   h.eq(w.ns.settings().rightClick, "off")
+end)
+
+test("four tabs, each made of titled boxes", function()
+  local _, O = started()
+  local tabs = {}
+  for key, page in pairs(O.table().args) do
+    local boxes = {}
+    for _, child in pairs(page.args) do
+      if child.type == "group" then
+        h.eq(child.inline, true)
+        boxes[#boxes + 1] = child
+      end
+    end
+    table.sort(boxes, function(a, b) return a.order < b.order end)
+    for i, box in ipairs(boxes) do boxes[i] = box.name end
+    tabs[#tabs + 1] = { page.order, page.name, boxes }
+  end
+  table.sort(tabs, function(a, b) return a[1] < b[1] end)
+  for i, tab in ipairs(tabs) do tabs[i] = { tab[2], tab[3] } end
+  h.eq(tabs, {
+    { "General", {} },
+    { "Layout", { "Cells and headers", "Order" } },
+    { "Appearance", { "Text", "Header icons", "Backgrounds", "Lines and border" } },
+    { "Names & labels", { "Names", "My labels" } },
+  })
 end)

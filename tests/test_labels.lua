@@ -86,7 +86,7 @@ end)
 
 test("the label form offers the choices and the list shows them", function()
   local w, O = started()
-  local function page() return O.table().args.labels.args end
+  local function page() return O.table().args.names.args.labels.args end
   local args = page()
   args.line.set(nil, "friend")
   h.eq(args.always.hidden(), true)
