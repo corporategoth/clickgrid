@@ -353,11 +353,10 @@ local function orderPage()
   local args = {
     about = option("description", "The rows and columns on the grid now. One that is dropped keeps its place."),
   }
-  -- A frame later: starting closes this window, and Ace3 is still working with the button that was clicked.
-  args.edit = option("execute", "Edit order on the grid", {
-    width = "double", func = function() C_Timer.After(0, ns.EditMode.start) end,
-    desc = "Drag the tabs beside the grid. Click Done there to finish.",
-  })
+  args.edit = toggle("Edit order on the grid", function() return ns.EditMode.active end,
+    function(v)
+      if v then ns.EditMode.start() else ns.EditMode.stop() end
+    end, { width = "double", desc = "While checked, drag a header on the grid to move its row or column." })
   local function section(axis, title, back, forward, label)
     args[axis .. "Header"] = option("header", title)
     local keys = ns.Grid.model and ns.Grid.model[axis] or {}

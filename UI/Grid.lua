@@ -359,6 +359,7 @@ local function createGear()
   gear:SetScript("OnClick", function() ns.Options.open() end)
   gear:SetScript("OnEnter", function(self)
     self:SetAlpha(1)
+    ns.EditMode.hoverCorner()
     if GameTooltip then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText("ClickGrid settings")
@@ -367,6 +368,7 @@ local function createGear()
   end)
   gear:SetScript("OnLeave", function(self)
     self:SetAlpha(0.6)
+    ns.EditMode.unhover()
     if GameTooltip then GameTooltip:Hide() end
   end)
   return gear
@@ -375,7 +377,7 @@ end
 -- In the corner where the headers meet, or just outside the top left when there is no corner.
 local function drawGear(layout, empty)
   local gear = Grid.gear
-  local wanted = settings.gear and not (empty and settings.locked) and not ns.EditMode.active
+  local wanted = settings.gear and not (empty and settings.locked)
   gear:SetShown(wanted)
   gear:EnableMouse(wanted)
   if not wanted then return end

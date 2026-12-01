@@ -88,16 +88,22 @@ test("a slash command redraws the open window", function()
   h.eq(w.libraryErrors, {})
 end)
 
--- Closing the window from inside one of its own buttons must not upset Ace3, which redraws after the click.
-test("the window's edit button closes it and starts edit mode cleanly", function()
+test("the window's edit check box turns edit mode on, keeps the window, and follows other changes", function()
   local w, Window = started()
   w.ns.Options.open()
   widgets(Window.container).TabGroup[1]:SelectTab("layout")
-  local button
-  for _, widget in ipairs(widgets(Window.container).Button) do
-    if widget.text:GetText() == "Edit order on the grid" then button = widget end
+  local function box()
+    for _, widget in ipairs(widgets(Window.container).CheckBox) do
+      if widget.text:GetText() == "Edit order on the grid" then return widget end
+    end
+    error("no edit check box")
   end
-  button:Fire("OnClick"); w.flush()
+  box():Fire("OnValueChanged", true); w.flush()
   h.eq(w.libraryErrors, {})
-  h.eq({ w.env.ClickGridOptions:IsShown(), w.ns.EditMode.active }, { false, true })
+  h.eq({ w.env.ClickGridOptions:IsShown(), w.ns.EditMode.active, box():GetValue() }, { true, true, true })
+  -- Combat ends it from outside the window.
+  w.inCombat = true
+  w.fire("PLAYER_REGEN_DISABLED"); w.flush()
+  h.eq(w.libraryErrors, {})
+  h.eq({ w.ns.EditMode.active, box():GetValue() and true or false }, { false, false })
 end)

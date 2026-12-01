@@ -1,29 +1,16 @@
--- Reordering by dragging: a tab beside every row and column, whatever the headers show. Nothing in the grid moves
--- or resizes until a tab is dropped somewhere new.
+-- Reordering by dragging. Grab areas lie over the headers, so nothing is added to the grid and nothing in it moves
+-- or resizes until a header is dropped somewhere new. Where a side has no headers, the cells are grabbed instead.
 local _, ns = ...
-local EditMode = { active = false, tabs = {} }
+local EditMode = { active = false, zones = {} }
 ns.EditMode = EditMode
 
-local TAB_HEIGHT, ROW_TAB_WIDTH, SMALLEST = 18, 80, 14
-local DONE_WIDTH, DONE_HEIGHT, MARKER = 60, 22, 3
+local MARKER = 3
+-- How far the pointer must go, on a grid without headers, before its direction says rows or columns.
+local THRESHOLD = 4
 
 local drag
 
 local function say(text) print("ClickGrid: " .. text) end
-
-local function cancel()
-  drag = nil
-  if EditMode.highlight then
-    EditMode.highlight:Hide()
-    EditMode.marker:Hide()
-  end
-end
-
-local function keyName(axis, key)
-  local settings = ns.settings()
-  if axis == "rows" then return ns.Keys.buttonName(key, settings.buttonNames) end
-  return ns.Keys.columnName(key, settings.colNames)
-end
 
 local function indexOf(list, key)
   for index, other in ipairs(list) do
@@ -32,152 +19,231 @@ local function indexOf(list, key)
   return nil
 end
 
--- Where a column or row starts and how long it is, along the way it moves.
-local function span(axis, key)
-  if axis == "cols" then
-    local column = ns.Grid.layout.cols[key]
-    return column.x, column.w
-  end
-  local row = ns.Grid.layout.rows[key]
-  return row.y, row.h
+-- Rectangles are { x, y, width, height } in the layout's coordinates, covering headers and cells alike.
+local function columnRect(mods)
+  local column = ns.Grid.layout.cols[mods]
+  return { column.x, 0, column.w, ns.Grid.layout.height }
 end
 
--- Lays a texture over one stretch of the grid, across its whole width or height.
-local function cover(texture, axis, start, length)
-  local frame, layout, margin = ns.Grid.frame, ns.Grid.layout, ns.Grid.MARGIN
-  texture:ClearAllPoints()
-  if axis == "cols" then
-    texture:SetSize(length, layout.height)
-    texture:SetPoint("TOPLEFT", frame, "TOPLEFT", margin + start, -margin)
-  else
-    texture:SetSize(layout.width, length)
-    texture:SetPoint("TOPLEFT", frame, "TOPLEFT", margin, -(margin + start))
-  end
-  texture:Show()
+local function rowRect(button)
+  local row = ns.Grid.layout.rows[button]
+  return { 0, row.y, ns.Grid.layout.width, row.h }
 end
 
--- Called while the mouse is held on a tab. drag.before is how many rows or columns the pointer has passed.
-function EditMode.update()
-  if not drag then return end
-  local frame, axis, margin = ns.Grid.frame, drag.axis, ns.Grid.MARGIN
+local function cornerRects()
+  local layout = ns.Grid.layout
+  return { { 0, 0, layout.width, layout.colHeaderH }, { 0, 0, layout.rowHeaderW, layout.height } }
+end
+
+local function place(object, rect)
+  local margin = ns.Grid.MARGIN
+  object:ClearAllPoints()
+  object:SetSize(rect[3], rect[4])
+  object:SetPoint("TOPLEFT", ns.Grid.frame, "TOPLEFT", margin + rect[1], -(margin + rect[2]))
+  object:Show()
+end
+
+local function light(rects)
+  for index, texture in ipairs(EditMode.highlights or {}) do
+    if rects[index] then place(texture, rects[index]) else texture:Hide() end
+  end
+end
+
+local function cancel()
+  drag = nil
+  if EditMode.highlights then
+    light({})
+    EditMode.marker:Hide()
+  end
+end
+
+-- Pointer position in the layout's coordinates.
+local function pointer()
+  local frame, margin = ns.Grid.frame, ns.Grid.MARGIN
   local cursorX, cursorY = GetCursorPosition()
   local scale = frame:GetEffectiveScale()
-  local pointer
-  if axis == "cols" then pointer = cursorX / scale - frame:GetLeft() - margin
-  else pointer = frame:GetTop() - cursorY / scale - margin end
+  return cursorX / scale - frame:GetLeft() - margin, frame:GetTop() - cursorY / scale - margin
+end
 
+local function hover(zone)
+  if drag or not EditMode.active then return end
+  if zone.axis == "cols" then light({ columnRect(zone.key) })
+  elseif zone.axis == "rows" then light({ rowRect(zone.key) })
+  elseif zone.axis == "corner" then light(cornerRects())
+  else
+    local rects = {}
+    if ns.Grid.layout.rowHeaderW == 0 then rects[#rects + 1] = rowRect(zone.row) end
+    if ns.Grid.layout.colHeaderH == 0 then rects[#rects + 1] = columnRect(zone.col) end
+    light(rects)
+  end
+end
+
+local function unhover()
+  if not drag then light({}) end
+end
+
+-- The gear sits in the corner, so it speaks for the corner too.
+function EditMode.hoverCorner()
+  local layout = ns.Grid.layout
+  if layout and layout.rowHeaderW > 0 and layout.colHeaderH > 0 then hover({ axis = "corner" }) end
+end
+
+EditMode.unhover = unhover
+
+-- Called while the mouse is held on a grab area. drag.before is how many rows or columns the pointer has passed.
+function EditMode.update()
+  if not drag then return end
+  local x, y = pointer()
+  if not drag.axis then
+    local across, down = math.abs(x - drag.x), math.abs(y - drag.y)
+    if math.max(across, down) < THRESHOLD then return end
+    if across > down then drag.axis, drag.key = "cols", drag.col
+    else drag.axis, drag.key = "rows", drag.row end
+  end
+
+  local axis = drag.axis
+  local along = axis == "cols" and x or y
   local keys, before = ns.Grid.model[axis], 0
+  local function span(key)
+    if axis == "cols" then return ns.Grid.layout.cols[key].x, ns.Grid.layout.cols[key].w end
+    return ns.Grid.layout.rows[key].y, ns.Grid.layout.rows[key].h
+  end
   for _, key in ipairs(keys) do
-    local start, length = span(axis, key)
-    if start + length / 2 < pointer then before = before + 1 end
+    local start, length = span(key)
+    if start + length / 2 < along then before = before + 1 end
   end
   drag.before = before
 
   local gap, boundary = ns.settings().layout.gap, nil
   if before < #keys then
-    boundary = span(axis, keys[before + 1]) - math.ceil(gap / 2)
+    boundary = span(keys[before + 1]) - math.ceil(gap / 2)
   else
-    local start, length = span(axis, keys[#keys])
+    local start, length = span(keys[#keys])
     boundary = start + length + math.floor(gap / 2)
   end
-  local start, length = span(axis, drag.key)
-  cover(EditMode.highlight, axis, start, length)
-  cover(EditMode.marker, axis, boundary - math.floor(MARKER / 2), MARKER)
+  light({ axis == "cols" and columnRect(drag.key) or rowRect(drag.key) })
+  local at = boundary - math.floor(MARKER / 2)
+  if axis == "cols" then place(EditMode.marker, { at, 0, MARKER, ns.Grid.layout.height })
+  else place(EditMode.marker, { 0, at, ns.Grid.layout.width, MARKER }) end
 end
 
-local function release(tab)
-  if not drag or drag.axis ~= tab.axis or drag.key ~= tab.key then return end
+local function press(zone, button)
+  if button ~= "LeftButton" or zone.axis == "corner" then return end
+  local x, y = pointer()
+  drag = { zone = zone, x = x, y = y }
+  if zone.axis == "cell" then
+    drag.row, drag.col = zone.row, zone.col
+    -- With headers on one side, a cell stands in for the other side's.
+    if ns.Grid.layout.rowHeaderW > 0 then drag.axis, drag.key = "cols", zone.col
+    elseif ns.Grid.layout.colHeaderH > 0 then drag.axis, drag.key = "rows", zone.row end
+  else
+    drag.axis, drag.key = zone.axis, zone.key
+  end
+end
+
+-- The settings screen may be open while the mode changes from outside it. A frame later, so that a control of
+-- that screen which caused this is finished with first.
+local function redrawSettings()
+  C_Timer.After(0, function()
+    ns.Window.refresh()
+    local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
+    if registry then registry:NotifyChange("ClickGrid") end
+  end)
+end
+
+local function release(zone)
+  if not drag or drag.zone ~= zone then return end
   EditMode.update()
   local axis, key, before = drag.axis, drag.key, drag.before
   cancel()
+  if not axis or not before then return end
   local from = indexOf(ns.Grid.model[axis], key)
   -- Taking the key out shifts everything after it back by one.
   local to = before + 1
   if from and to > from then to = before end
-  if from and to ~= from then ns.Options.moveTo(axis, key, to) end
+  if from and to ~= from then
+    ns.Options.moveTo(axis, key, to)
+    redrawSettings()
+  end
 end
 
-local function newTab()
-  local tab = CreateFrame("Button", nil, ns.Grid.frame)
-  local back = tab:CreateTexture(nil, "BACKGROUND")
-  back:SetAllPoints(tab)
-  back:SetColorTexture(0.25, 0.2, 0, 0.95)
-  tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  tab.label:SetAllPoints(tab)
-  tab.label:SetWordWrap(false)
-  tab:SetScript("OnMouseDown", function(self, button)
-    if button == "LeftButton" then drag = { axis = self.axis, key = self.key } end
-  end)
-  tab:SetScript("OnMouseUp", release)
-  -- A narrow column cuts its name short, so the whole name shows on hover.
-  tab:SetScript("OnEnter", function(self)
-    if GameTooltip then
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText("Drag to move " .. keyName(self.axis, self.key))
-      GameTooltip:Show()
-    end
-  end)
-  tab:SetScript("OnLeave", function()
-    if GameTooltip then GameTooltip:Hide() end
-  end)
-  return tab
+local function newZone()
+  local zone = CreateFrame("Button", nil, ns.Grid.frame)
+  -- A faint tint marks what can be grabbed.
+  local tint = zone:CreateTexture(nil, "BACKGROUND")
+  tint:SetAllPoints(zone)
+  tint:SetColorTexture(1, 0.82, 0, 0.08)
+  zone:SetScript("OnMouseDown", press)
+  zone:SetScript("OnMouseUp", release)
+  zone:SetScript("OnEnter", hover)
+  zone:SetScript("OnLeave", unhover)
+  return zone
 end
 
-local function createParts()
+local function createHighlights()
   local frame = ns.Grid.frame
-  local done = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  done:SetSize(DONE_WIDTH, DONE_HEIGHT)
-  done:SetPoint("TOPLEFT", frame, "TOPRIGHT", 4, 0)
-  done:SetText("Done")
-  done:SetScript("OnClick", function() EditMode.stop() end)
-  EditMode.done = done
-  EditMode.highlight = frame:CreateTexture(nil, "OVERLAY")
-  EditMode.highlight:SetColorTexture(1, 0.82, 0, 0.2)
+  EditMode.highlights = {}
+  for index = 1, 2 do
+    local texture = frame:CreateTexture(nil, "OVERLAY")
+    texture:SetColorTexture(1, 0.82, 0, 0.2)
+    texture:Hide()
+    EditMode.highlights[index] = texture
+  end
   EditMode.marker = frame:CreateTexture(nil, "OVERLAY")
   EditMode.marker:SetColorTexture(1, 1, 1, 1)
+  EditMode.marker:Hide()
+end
+
+-- What can be grabbed: { axis, key or row and col, rect }.
+local function wanted()
+  local model, layout, out = ns.Grid.model, ns.Grid.layout, {}
+  local rowHeaders, colHeaders = layout.rowHeaderW > 0, layout.colHeaderH > 0
+  if colHeaders then
+    for _, mods in ipairs(model.cols) do
+      local column = layout.cols[mods]
+      out[#out + 1] = { axis = "cols", key = mods, rect = { column.x, 0, column.w, layout.colHeaderH } }
+    end
+  end
+  if rowHeaders then
+    for _, button in ipairs(model.rows) do
+      local row = layout.rows[button]
+      out[#out + 1] = { axis = "rows", key = button, rect = { 0, row.y, layout.rowHeaderW, row.h } }
+    end
+  end
+  if rowHeaders and colHeaders then
+    out[#out + 1] = { axis = "corner", rect = { 0, 0, layout.rowHeaderW, layout.colHeaderH } }
+  else
+    for _, button in ipairs(model.rows) do
+      for _, mods in ipairs(model.cols) do
+        local column, row = layout.cols[mods], layout.rows[button]
+        out[#out + 1] = { axis = "cell", row = button, col = mods, rect = { column.x, row.y, column.w, row.h } }
+      end
+    end
+  end
+  return out
 end
 
 -- Called after every redraw of the grid, and when edit mode ends. A redraw drops a drag in progress.
 function EditMode.draw()
-  local frame, model, layout = ns.Grid.frame, ns.Grid.model, ns.Grid.layout
-  if not frame then return end
-  if EditMode.active and (not ns.settings().shown or layout.width == 0) then EditMode.active = false end
-  if EditMode.active and not EditMode.done then createParts() end
+  if not ns.Grid.frame then return end
+  if EditMode.active and (not ns.settings().shown or ns.Grid.layout.width == 0) then
+    EditMode.active = false
+    redrawSettings()
+  end
+  if EditMode.active and not EditMode.highlights then createHighlights() end
   cancel()
 
-  local count = 0
-  if EditMode.active then
-    local margin = ns.Grid.MARGIN
-    for _, axis in ipairs({ "cols", "rows" }) do
-      for _, key in ipairs(model[axis]) do
-        count = count + 1
-        local tab = EditMode.tabs[count] or newTab()
-        EditMode.tabs[count] = tab
-        tab.axis, tab.key = axis, key
-        tab.label:SetText(keyName(axis, key))
-        tab:ClearAllPoints()
-        local start, length = span(axis, key)
-        if axis == "cols" then
-          tab:SetSize(length, TAB_HEIGHT)
-          tab:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", margin + start, 2)
-        else
-          tab:SetSize(ROW_TAB_WIDTH, math.max(length, SMALLEST))
-          tab:SetPoint("TOPRIGHT", frame, "TOPLEFT", -2, -(margin + start))
-        end
-        tab:EnableMouse(true)
-        tab:Show()
-      end
-    end
+  local areas = EditMode.active and wanted() or {}
+  for index, area in ipairs(areas) do
+    local zone = EditMode.zones[index] or newZone()
+    EditMode.zones[index] = zone
+    zone.axis, zone.key, zone.row, zone.col = area.axis, area.key, area.row, area.col
+    place(zone, area.rect)
+    zone:EnableMouse(true)
   end
-  for index = count + 1, #EditMode.tabs do
-    EditMode.tabs[index]:EnableMouse(false)
-    EditMode.tabs[index]:Hide()
-  end
-  if EditMode.done then EditMode.done:SetShown(EditMode.active) end
-  -- Keeps the tabs and the button on screen when the grid is against an edge.
-  if frame.SetClampRectInsets then
-    if EditMode.active then frame:SetClampRectInsets(-(ROW_TAB_WIDTH + 2), DONE_WIDTH + 4, TAB_HEIGHT + 2, 0)
-    else frame:SetClampRectInsets(0, 0, 0, 0) end
+  for index = #areas + 1, #EditMode.zones do
+    EditMode.zones[index]:EnableMouse(false)
+    EditMode.zones[index]:Hide()
   end
 end
 
@@ -186,9 +252,9 @@ function EditMode.start()
   if InCombatLockdown() then return say("you cannot edit the order in combat.") end
   if not ns.settings().shown then return say("show the grid first.") end
   if not ns.Grid.layout or ns.Grid.layout.width == 0 then return say("there is nothing to reorder yet.") end
-  ns.Window.close()
   EditMode.active = true
   ns.Refresh()
+  redrawSettings()
 end
 
 function EditMode.stop()
@@ -197,6 +263,7 @@ function EditMode.stop()
   -- At once, so that nothing stays clickable going into a fight; the grid itself follows on the next frame.
   EditMode.draw()
   ns.Refresh()
+  redrawSettings()
 end
 
 function EditMode.toggle()

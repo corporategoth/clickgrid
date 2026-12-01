@@ -118,6 +118,7 @@ function Wow.new(opts)
   end
   env.GameTooltip = new(world, "tooltip", env.UIParent)
   env.PlaySound = function() end
+  env.securecallfunction = function(fn, ...) return fn(...) end
   env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
   env.table = setmetatable({ wipe = env.wipe }, { __index = table })
   env.GetLocale = function() return "enUS" end
