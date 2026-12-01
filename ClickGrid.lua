@@ -1,0 +1,152 @@
+local addonName, ns = ...
+
+local ADDON_EVENTS = { "SPELLS_CHANGED", "PLAYER_LOGIN", "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED" }
+local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_FACTION" }
+
+local queued, complained, loggedIn
+local lastEntries = {}
+
+function ns.settings() return ns.Config.get(ns.db, ns.charKey) end
+function ns.overrides() return ns.db.chars[ns.charKey].overrides end
+
+local function say(text)
+  print("ClickGrid: " .. text)
+end
+
+local function updateTarget()
+  ns.Grid.setTargetLine(ns.TargetLine.pick(ns.Game.unit("target")))
+end
+
+local function readSources()
+  local entries = {}
+  for _, source in ipairs(ns.sources) do
+    local found, reason = source.read()
+    if found then
+      for _, entry in ipairs(found) do entries[#entries + 1] = entry end
+    elseif not complained then
+      complained = true
+      say(reason)
+    end
+  end
+  return entries
+end
+
+local function rebuild()
+  queued = false
+  if not loggedIn then return end
+  ns.pendingData = false
+  lastEntries = readSources()
+  local settings = ns.settings()
+  local model = ns.Model.build(lastEntries, ns.overrides(), settings.dropEmpty, settings.unlearned)
+  ns.Grid.rebuild(model, settings)
+  updateTarget()
+  ns.Dimmer.apply(settings)
+end
+
+-- Several changes in one frame cause one rebuild.
+function ns.Refresh()
+  if queued then return end
+  queued = true
+  C_Timer.After(0, rebuild)
+end
+
+local function debugText()
+  local lines = { "ClickGrid debug", "", "Target values (value / hidden from addons):" }
+  local calls = {
+    { "UnitExists", UnitExists, "target" }, { "UnitIsDeadOrGhost", UnitIsDeadOrGhost, "target" },
+    { "UnitIsFriend", UnitIsFriend, "player", "target" }, { "UnitCanAttack", UnitCanAttack, "player", "target" },
+  }
+  for _, call in ipairs(calls) do
+    local ok, value = pcall(call[2], call[3], call[4])
+    local hidden = issecretvalue and issecretvalue(value) or false
+    lines[#lines + 1] = string.format("  %s = %s / %s", call[1],
+      hidden and "(hidden)" or tostring(value), tostring(hidden))
+    if not ok then lines[#lines] = "  " .. call[1] .. " raised an error" end
+  end
+  lines[#lines + 1] = "  target line = " .. tostring(ns.TargetLine.pick(ns.Game.unit("target")))
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "Entries (button|modifiers line text):"
+  for _, e in ipairs(lastEntries) do
+    lines[#lines + 1] = string.format("  %s %s %s%s%s", ns.Keys.slot(e.button, e.mods), e.line, e.text,
+      e.unknown and " (unlearned)" or "",
+      e.ref and string.format(" [%s %s]", e.ref.type, tostring(e.ref.id)) or "")
+  end
+  return table.concat(lines, "\n")
+end
+
+-- A window with the text selected, ready for Ctrl-C.
+local debugFrame
+local function showDebug()
+  if not debugFrame then
+    debugFrame = CreateFrame("Frame", "ClickGridDebug", UIParent, "BackdropTemplate")
+    debugFrame:SetSize(640, 420)
+    debugFrame:SetPoint("CENTER")
+    debugFrame:SetFrameStrata("DIALOG")
+    local back = debugFrame:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints(debugFrame)
+    back:SetColorTexture(0, 0, 0, 0.9)
+    local scroll = CreateFrame("ScrollFrame", nil, debugFrame, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 10, -10)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 10)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFontObject("ChatFontNormal")
+    box:SetWidth(590)
+    box:SetScript("OnEscapePressed", function() debugFrame:Hide() end)
+    scroll:SetScrollChild(box)
+    ns.debugBox = box
+  end
+  debugFrame:Show()
+  ns.debugBox:SetText(debugText())
+  ns.debugBox:SetFocus()
+  ns.debugBox:HighlightText()
+end
+
+local COMMANDS = {
+  show = function(s) s.shown = true end,
+  hide = function(s) s.shown = false end,
+  lock = function(s) s.locked = true end,
+  unlock = function(s) s.locked = false end,
+}
+
+SLASH_CLICKGRID1 = "/clickgrid"
+SlashCmdList.CLICKGRID = function(message)
+  local command = (message or ""):lower():match("^%s*(%S*)")
+  if command == "debug" then return showDebug() end
+  if COMMANDS[command] then
+    COMMANDS[command](ns.settings())
+    return ns.Refresh()
+  end
+  if command ~= "" then say("commands: show, hide, lock, unlock, debug; or no command for settings") return end
+  ns.Options.open()
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+for _, event in ipairs(ADDON_EVENTS) do events:RegisterEvent(event) end
+
+local targetEvents = CreateFrame("Frame")
+targetEvents:RegisterEvent("PLAYER_TARGET_CHANGED")
+targetEvents:RegisterEvent("PLAYER_FLAGS_CHANGED")
+for _, event in ipairs(TARGET_EVENTS) do targetEvents:RegisterUnitEvent(event, "target") end
+targetEvents:SetScript("OnEvent", function()
+  if loggedIn and ns.Grid.frame then updateTarget() end
+end)
+
+events:SetScript("OnEvent", function(_, event, arg)
+  if event == "ADDON_LOADED" then
+    if arg ~= addonName then return end
+    ClickGridDB = ClickGridDB or {}
+    ns.db = ClickGridDB
+  elseif event == "PLAYER_LOGIN" then
+    ns.db = ns.db or {}
+    ns.charKey = UnitName("player") .. "-" .. GetRealmName()
+    ns.Config.init(ns.db, ns.charKey)
+    loggedIn = true
+    for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
+    ns.Refresh()
+  elseif event == "SPELLS_CHANGED" or ns.pendingData then
+    ns.Refresh()
+  end
+end)

@@ -1,0 +1,65 @@
+# ClickGrid
+
+A World of Warcraft: Forever addon that shows a grid of what your mouse clicks do, read from the
+[Clicked](https://github.com/Snakybo/Clicked) addon. Mouse buttons are rows; modifiers are columns. Change a
+binding in Clicked and the grid follows.
+
+## Requirements
+
+- World of Warcraft: Forever (interface 16001).
+- Clicked (written against v1.19.2).
+
+## Install for play-testing
+
+```sh
+tools/link.sh "/path/to/World of Warcraft/_forever_/Interface/AddOns"
+```
+
+Restart the game the first time (a new addon is not picked up by `/reload`).
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `/clickgrid` | Open the settings |
+| `/clickgrid show` / `hide` | Show or hide the grid |
+| `/clickgrid lock` / `unlock` | Lock it in place (clicks pass through) or let it be dragged |
+| `/clickgrid debug` | A copy box with the target values and everything read from your bindings |
+
+## Reading a cell
+
+| Line | Shows |
+| --- | --- |
+| Top, green | Cast on a friendly unit frame |
+| Middle, purple | A binding that works away from unit frames too |
+| Middle, white | Select target, unit menu |
+| Bottom, red | Enemy cast, while a living enemy is targeted |
+| Bottom, gray | Enemy corpse cast on a dead enemy; otherwise your friendly resurrect |
+
+## Custom macros
+
+`/cast` and `/use` lines are read; everything else is ignored. `help` and `harm` choose friendly or enemy, and
+`dead` chooses the corpse line. If any cast cannot be placed (or the macro uses `/castsequence` and the like), the
+cell shows the macro's name. "My labels" in the settings replaces any line with your own text.
+
+## Settings
+
+Cell sizing (five modes), name or icon casts, word or icon headers, fonts and colors by kind, row, column or cell,
+backgrounds, border, button names, hiding or dimming unlearned spells, and optionally dimming what you cannot cast
+right now (off by default). Settings are shared or per character, and can be copied from another character.
+Typed labels are always per character.
+
+## Development
+
+```sh
+luajit tests/run.lua
+```
+
+`tests/wow.lua` is a small fake of the game API. It cannot prove behavior in the real game.
+`Media/Headers/make.py` regenerates the header icons.
+
+## Licences
+
+ClickGrid's own code: copyright Preston A. Elder. `Core/Castable.lua`, `UI/Game.lua` and `UI/Castable.lua` adapt
+Rotation Master code (MIT + Attribution). `Libs/` holds Ace3 (see `Libs/Ace3-LICENSE.txt`) and LibSharedMedia-3.0
+(LGPL 2.1, stated in its file header).

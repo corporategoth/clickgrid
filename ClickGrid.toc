@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: ClickGrid
+## Notes: A grid of your mouse bindings, read from Clicked
+## Author: Preston A. Elder
+## Version: 0.1.0
+## OptionalDeps: Clicked
+## SavedVariables: ClickGridDB
+## Category: Action Bars
+
+embeds.xml
+
+Core\Keys.lua
+Core\Macro.lua
+Core\ClickedMap.lua
+Core\Model.lua
+Core\TargetLine.lua
+Core\Layout.lua
+Core\Style.lua
+Core\Config.lua
+Core\Castable.lua
+UI\Icons.lua
+UI\Game.lua
+Sources\Clicked.lua
+UI\Grid.lua
+UI\Castable.lua
+Options\Options.lua
+ClickGrid.lua

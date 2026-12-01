@@ -1,0 +1,211 @@
+local h = require("tests.helpers")
+local Wow = require("tests.wow")
+local fx = Wow.fx
+
+local function bindings()
+  return {
+    fx.binding{ keybind = "BUTTON1", type = "MACRO", macro = fx.PALADIN, frame = { "ANY", "ANY" }, uid = 1 },
+    fx.binding{ keybind = "CTRL-BUTTON5", spell = 100, global = true, uid = 2 },
+  }
+end
+
+local function started(opts)
+  local w = Wow.new(opts or { bindings = bindings() })
+  w.spells[100] = "Blink"
+  w.login()
+  return w
+end
+
+local function shown(w, text) return w.visible()[text] ~= nil end
+
+test("draws the grid with headers and drops what is empty", function()
+  local w = started()
+  for _, text in ipairs({ "Normal", "Ctrl", "Left", "Forward", "Flash of Light", "Blink", "Redemption" }) do
+    if not shown(w, text) then error("missing " .. text) end
+  end
+  h.eq(shown(w, "Shift"), false)
+  h.eq(shown(w, "Right"), false)
+  h.eq(w.visible()["Flash of Light"].color, { 0.1, 1, 0.1, 1 })
+end)
+
+test("target line follows the target without moving anything", function()
+  local w = started()
+  h.eq({ shown(w, "Redemption"), shown(w, "Holy Strike"), shown(w, "Cannibalize") }, { true, false, false })
+  local width, height, points = w.ns.Grid.frame.width, w.ns.Grid.frame.height, w.setPoints
+  w.units.target = { attackable = true }
+  w.fire("PLAYER_TARGET_CHANGED"); w.flush()
+  h.eq({ shown(w, "Redemption"), shown(w, "Holy Strike"), shown(w, "Cannibalize") }, { false, true, false })
+  w.units.target = { dead = true }
+  w.fire("UNIT_HEALTH", "target"); w.flush()
+  h.eq({ shown(w, "Redemption"), shown(w, "Holy Strike"), shown(w, "Cannibalize") }, { false, false, true })
+  h.eq({ w.ns.Grid.frame.width, w.ns.Grid.frame.height, w.setPoints }, { width, height, points })
+end)
+
+test("a secret unit value blanks the target line", function()
+  local w = started()
+  w.units.target = { attackable = "SECRET" }
+  w.secret.SECRET = true
+  w.fire("PLAYER_TARGET_CHANGED"); w.flush()
+  h.eq({ shown(w, "Redemption"), shown(w, "Holy Strike"), shown(w, "Cannibalize") }, { false, false, false })
+  h.eq(shown(w, "Flash of Light"), true)
+end)
+
+test("follows a binding added and removed", function()
+  local w = started()
+  w.bindings[#w.bindings + 1] = fx.binding{ keybind = "SHIFT-BUTTON2", spell = "Fire Blast", global = true, uid = 3 }
+  w.env.Clicked:ProcessActiveBindings(); w.flush()
+  h.eq({ shown(w, "Fire Blast"), shown(w, "Shift"), shown(w, "Right") }, { true, true, true })
+  table.remove(w.bindings)
+  w.env.Clicked:ProcessActiveBindings(); w.flush()
+  h.eq({ shown(w, "Fire Blast"), shown(w, "Shift"), shown(w, "Right") }, { false, false, false })
+end)
+
+test("a name that loads late appears", function()
+  local w = Wow.new{ bindings = bindings() }
+  w.login()
+  h.eq(shown(w, "Blink"), false)
+  w.spells[100] = "Blink"
+  w.fire("SPELL_DATA_LOAD_RESULT", 100, true); w.flush()
+  h.eq(shown(w, "Blink"), true)
+end)
+
+test("unlearned spells hide, or dim without being faded twice", function()
+  local w = Wow.new{ bindings = bindings() }
+  w.spells[100] = "Blink"
+  w.unknown[100] = true
+  local ns = w.login()
+  h.eq(shown(w, "Blink"), false)
+  ns.settings().unlearned = "dim"
+  ns.Refresh(); w.flush()
+  h.eq(w.visible()["Blink"].alpha, 0.4)
+  w.noPower[100] = true
+  ns.settings().dimUnusable.enabled = true
+  ns.Refresh(); w.flush()
+  h.eq(w.visible()["Blink"].alpha, 0.4)
+end)
+
+test("a missing Clicked says so once and raises nothing", function()
+  local w = Wow.new{ noClicked = true }
+  local ns = w.login()
+  ns.Refresh(); w.flush(); ns.Refresh(); w.flush()
+  local count = 0
+  for _, line in ipairs(w.printed) do if line:match("ClickGrid: ") then count = count + 1 end end
+  h.eq(count, 1)
+end)
+
+test("a Clicked that errors says so once", function()
+  local w = Wow.new{}
+  w.load()
+  w.env.Clicked.IterateActiveBindings = function() error("changed") end
+  w.fire("ADDON_LOADED", "ClickGrid"); w.fire("PLAYER_LOGIN"); w.flush()
+  w.ns.Refresh(); w.flush()
+  h.eq(#w.printed, 1)
+end)
+
+test("lock stops mouse input; an empty grid keeps a handle only while unlocked", function()
+  local w = Wow.new{}
+  local ns = w.login()
+  h.eq(shown(w, "ClickGrid (no bindings)"), true)
+  w.env.SlashCmdList.CLICKGRID("lock"); w.flush()
+  h.eq({ ns.Grid.frame.mouse, shown(w, "ClickGrid (no bindings)"), ns.settings().locked }, { false, false, true })
+  w.env.SlashCmdList.CLICKGRID("unlock"); w.flush()
+  h.eq(ns.Grid.frame.mouse, true)
+  w.env.SlashCmdList.CLICKGRID("hide"); w.flush()
+  h.eq(ns.Grid.frame:IsShown(), false)
+  w.env.SlashCmdList.CLICKGRID("show"); w.flush()
+  h.eq(ns.Grid.frame:IsShown(), true)
+end)
+
+test("dragging saves a top left position", function()
+  local w = started()
+  local frame = w.ns.Grid.frame
+  frame.scripts.OnDragStart(frame)
+  frame.scripts.OnDragStop(frame)
+  h.eq(w.ns.settings().position, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 100, y = 500 })
+end)
+
+test("manual width drag has a floor", function()
+  local w = started()
+  w.ns.settings().layout.mode = "manual"
+  w.cursor = 500
+  w.env.GetCursorPosition = function() return w.cursor, 0 end
+  w.ns.Refresh(); w.flush()
+  local handle = w.ns.Grid.handles[1]
+  handle.scripts.OnMouseDown(handle)
+  w.cursor = -500
+  w.ns.Grid.frame.scripts.OnUpdate(w.ns.Grid.frame, 0.1); w.flush()
+  handle.scripts.OnMouseUp(handle)
+  h.eq(w.ns.settings().layout.manualWidths[""], 30)
+end)
+
+test("debug opens a focused copy box with the target values", function()
+  local w = started()
+  w.env.SlashCmdList.CLICKGRID("debug")
+  local text = w.ns.debugBox and w.ns.debugBox.text
+  h.eq(text ~= nil and text:match("UnitCanAttack") ~= nil and text:match("Flash of Light") ~= nil, true)
+end)
+
+test("dimming: cooldown, mana and range fade a cast; off does no work", function()
+  local w = started()
+  local function alpha() return w.visible()["Blink"].alpha end
+  h.eq(#w.tickers, 0)
+  w.cooldowns[100] = { startTime = 999, duration = 30, isEnabled = true, isActive = true, isOnGCD = false }
+  h.eq(alpha(), 1)
+  w.ns.settings().dimUnusable.enabled = true
+  w.ns.Refresh(); w.flush()
+  h.eq({ alpha(), #w.tickers }, { 0.4, 1 })
+  w.cooldowns[100] = nil
+  w.fire("SPELL_UPDATE_COOLDOWN"); w.flush()
+  h.eq(alpha(), 1)
+  w.noPower[100] = true
+  w.fire("SPELL_UPDATE_USABLE"); w.flush()
+  h.eq(alpha(), 0.4)
+  w.noPower[100] = nil
+  w.outOfRange[100] = true
+  w.units.target = { attackable = true }
+  w.tickers[1].fn()
+  h.eq(alpha(), 0.4)
+  w.ns.settings().dimUnusable.enabled = false
+  w.ns.Refresh(); w.flush()
+  h.eq({ alpha(), w.tickers[1].cancelled }, { 1, true })
+end)
+
+test("secret cooldown values never dim", function()
+  local w = started()
+  w.secret.SECRET = true
+  w.cooldowns[100] = { startTime = "SECRET", duration = "SECRET", isEnabled = "SECRET", isActive = "SECRET" }
+  w.ns.settings().dimUnusable.enabled = true
+  w.ns.Refresh(); w.flush()
+  h.eq(w.visible()["Blink"].alpha, 1)
+end)
+
+test("icon and header display modes draw", function()
+  local w = started()
+  local ns = w.ns
+  ns.settings().castDisplay = "icon"
+  ns.settings().headers = { row = "icons", col = "none" }
+  ns.Refresh(); w.flush()
+  h.eq({ shown(w, "Blink"), shown(w, "Left"), shown(w, "Normal"), shown(w, "5") }, { false, false, false, true })
+  local icons = 0
+  for _, o in ipairs(w.objects) do
+    if o.kind == "texture" and o:IsVisible() and o.texture == 42 then icons = icons + 1 end
+  end
+  h.eq(icons >= 2, true)
+end)
+
+test("backgrounds, fixed truncation and every sizing mode draw without error", function()
+  local w = started()
+  local ns = w.ns
+  ns.settings().backgrounds.grid = { 0, 0, 0, 0.5 }
+  ns.settings().backgrounds.rows[1] = { 1, 0, 0, 0.5 }
+  ns.settings().border.enabled = true
+  for _, mode in ipairs({ "fixed", "rows", "columns", "full", "manual" }) do
+    ns.settings().layout.mode = mode
+    ns.settings().layout.fixedW = 40
+    ns.Refresh(); w.flush()
+    h.eq(shown(w, "Flash of Light") or shown(w, "Blink"), true)
+  end
+  ns.settings().layout.mode = "fixed"
+  ns.Refresh(); w.flush()
+  h.eq(w.visible()["Flash of Light"].width <= 40, true)
+end)

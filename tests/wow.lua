@@ -1,0 +1,195 @@
+-- A small fake of the game API: enough to load the addon in TOC order and watch what it draws.
+local fx = require("tests.fixtures")
+
+local Wow = {}
+
+local Object = {}
+Object.__index = function(self, key)
+  local method = Object[key]
+  if method then return method end
+  if type(key) == "string" and key:match("^[A-Z]") then return function() end end
+  return nil
+end
+
+local function new(world, kind, parent)
+  local o = setmetatable({ world = world, kind = kind, parent = parent, shown = true, alpha = 1, scripts = {}, events = {} }, Object)
+  world.objects[#world.objects + 1] = o
+  return o
+end
+
+function Object:CreateFontString() return new(self.world, "fontstring", self) end
+function Object:CreateTexture() return new(self.world, "texture", self) end
+function Object:SetScript(name, fn) self.scripts[name] = fn end
+function Object:GetScript(name) return self.scripts[name] end
+function Object:RegisterEvent(event) self.events[event] = true end
+function Object:RegisterUnitEvent(event) self.events[event] = true end
+function Object:UnregisterEvent(event) self.events[event] = nil end
+function Object:UnregisterAllEvents() self.events = {} end
+function Object:Show() self.shown = true end
+function Object:Hide() self.shown = false end
+function Object:SetShown(v) self.shown = v and true or false end
+function Object:IsShown() return self.shown end
+function Object:IsVisible()
+  local o = self
+  while o do
+    if not o.shown then return false end
+    o = o.parent
+  end
+  return true
+end
+function Object:SetAlpha(a) self.alpha = a end
+function Object:GetAlpha() return self.alpha end
+function Object:SetText(t) self.text = t end
+function Object:GetText() return self.text end
+function Object:SetFont(path, size, flags) self.font, self.fontSize, self.flags = path, size, flags; return true end
+function Object:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
+function Object:SetWidth(w) self.width = w end
+function Object:GetWidth() return self.width or 0 end
+function Object:SetHeight(hh) self.height = hh end
+function Object:GetHeight() return self.height or 0 end
+function Object:SetSize(w, hh) self.width, self.height = w, hh end
+function Object:GetStringWidth() return math.floor(#(self.text or "") * (self.fontSize or 12) / 2) end
+function Object:GetUnboundedStringWidth() return self:GetStringWidth() end
+function Object:GetStringHeight() return self.fontSize or 12 end
+function Object:SetPoint(...) self.point = { ... }; self.world.setPoints = self.world.setPoints + 1 end
+function Object:GetPoint() return unpack(self.point or { "CENTER", nil, "CENTER", 0, 0 }) end
+function Object:ClearAllPoints() self.point = nil end
+function Object:GetLeft() return 100 end
+function Object:GetTop() return 500 end
+function Object:GetEffectiveScale() return 1 end
+function Object:EnableMouse(v) self.mouse = v and true or false end
+function Object:SetTexture(t) self.texture = t end
+function Object:SetColorTexture(r, g, b, a) self.colorTexture = { r, g, b, a } end
+function Object:SetDesaturated(v) self.desaturated = v and true or false end
+
+function Wow.new(opts)
+  opts = opts or {}
+  local world = {
+    objects = {}, setPoints = 0, timers = {}, tickers = {}, printed = {}, hooks = {},
+    bindings = opts.bindings or {}, units = {}, secret = {}, spells = {}, unknown = {},
+    cooldowns = {}, outOfRange = {}, noPower = {}, inCombat = false,
+  }
+  local env = setmetatable({}, { __index = _G })
+  world.env = env
+  env._G = env
+
+  env.CreateFrame = function(kind, name, parent) local o = new(world, kind, parent); if name then env[name] = o end return o end
+  env.UIParent = new(world, "frame")
+  env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+  env.SlashCmdList = {}
+  env.print = function(...) world.printed[#world.printed + 1] = table.concat({ ... }, " ") end
+  env.C_Timer = {
+    After = function(_, fn) world.timers[#world.timers + 1] = fn end,
+    NewTicker = function(_, fn)
+      local ticker = { fn = fn }
+      function ticker:Cancel() self.cancelled = true end
+      world.tickers[#world.tickers + 1] = ticker
+      return ticker
+    end,
+  }
+  env.hooksecurefunc = function(tbl, name, fn)
+    local original = tbl[name]
+    tbl[name] = function(...) original(...); fn(...) end
+  end
+  if not opts.noClicked then
+    env.Clicked = {
+      IterateActiveBindings = function() return ipairs(world.bindings) end,
+      ProcessActiveBindings = function() end,
+    }
+  end
+  env.issecretvalue = function(v) return world.secret[v] == true end
+  env.GetTime = function() return 1000 end
+  env.UnitName = function() return "Tester" end
+  env.GetRealmName = function() return "Realm" end
+  env.UnitExists = function(u) return world.units[u] ~= nil end
+  local function unit(field)
+    return function(a, b)
+      local u = world.units[b or a]
+      if not u then return false end
+      return u[field] or false
+    end
+  end
+  env.UnitIsDeadOrGhost = unit("dead")
+  env.UnitIsFriend = unit("friendly")
+  env.UnitCanAttack = unit("attackable")
+  env.UnitIsVisible = function(u) return world.units[u] ~= nil end
+  env.UnitAffectingCombat = function() return world.inCombat end
+  env.InCombatLockdown = function() return world.inCombat end
+  env.GetShapeshiftForm = function() return 0 end
+  env.Enum = { SpellBookSpellBank = { Player = 0, Pet = 1 } }
+  local function spellName(id)
+    if type(id) == "string" then return id end
+    return world.spells[id]
+  end
+  env.C_Spell = {
+    GetSpellName = function(id) return spellName(id) end,
+    GetSpellInfo = function(id)
+      local name = spellName(id)
+      if not name then return nil end
+      return { name = name, spellID = type(id) == "number" and id or 9000 + #name, iconID = 42 }
+    end,
+    RequestLoadSpellData = function() end,
+    GetSpellCooldown = function(id)
+      return world.cooldowns[id] or { startTime = 0, duration = 0, isEnabled = true, isActive = false, isOnGCD = false }
+    end,
+    IsSpellUsable = function(id) if world.noPower[id] then return false, true end return true, false end,
+    IsSpellInRange = function(id) if world.outOfRange[id] then return false end return true end,
+  }
+  env.C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and not world.unknown[id] end }
+  env.C_Item = {
+    GetItemInfo = function(v) return tostring(v), nil, nil, nil, nil, nil, nil, nil, nil, 7 end,
+    GetItemInfoInstant = function() return 123 end,
+    RequestLoadItemDataByID = function() end,
+    IsUsableItem = function() return true, false end,
+  }
+
+  function world.load()
+    local ns = {}
+    for line in io.lines("ClickGrid.toc") do
+      line = line:gsub("\r", "")
+      if line:match("%.lua$") and not line:match("^#") then
+        local chunk = assert(loadfile((line:gsub("\\", "/"))))
+        setfenv(chunk, env)
+        chunk("ClickGrid", ns)
+      end
+    end
+    world.ns = ns
+    return ns
+  end
+
+  function world.fire(event, ...)
+    for _, o in ipairs(world.objects) do
+      if o.events[event] and o.scripts.OnEvent then o.scripts.OnEvent(o, event, ...) end
+    end
+  end
+
+  function world.flush()
+    while #world.timers > 0 do
+      local pending = world.timers
+      world.timers = {}
+      for _, fn in ipairs(pending) do fn() end
+    end
+  end
+
+  function world.login()
+    world.load()
+    world.fire("ADDON_LOADED", "ClickGrid")
+    world.fire("PLAYER_LOGIN")
+    world.flush()
+    return world.ns
+  end
+
+  -- Texts currently visible on screen, mapped to the font string drawing them.
+  function world.visible()
+    local out = {}
+    for _, o in ipairs(world.objects) do
+      if o.kind == "fontstring" and not o.isMeasure and o.text and o:IsVisible() then out[o.text] = o end
+    end
+    return out
+  end
+
+  return world
+end
+
+Wow.fx = fx
+return Wow

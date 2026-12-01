@@ -1,0 +1,373 @@
+-- The settings screen. Every change writes the settings in use (or this character's labels) and redraws.
+local _, ns = ...
+local Options = {}
+ns.Options = Options
+
+local LINES = {
+  friend = "Friendly", enemy = "Enemy", friendDead = "Friendly dead", enemyDead = "Enemy dead",
+  global = "Global", special = "Select and menu",
+}
+local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "global", "special" }
+local MODS = {
+  [""] = "Normal", CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt", ["CTRL-SHIFT"] = "Ctrl+Shift",
+  ["CTRL-ALT"] = "Ctrl+Alt", ["SHIFT-ALT"] = "Shift+Alt", ["CTRL-SHIFT-ALT"] = "Ctrl+Shift+Alt",
+}
+local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
+local INHERIT = "inherit"
+
+local function S() return ns.settings() end
+
+local function changed()
+  ns.Refresh()
+  local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
+  if registry then registry:NotifyChange("ClickGrid") end
+end
+
+-- Button choices: the fixed ones, plus enough numbered ones for large mice.
+local function buttonValues()
+  local out = {}
+  for button = 1, 31 do out[button] = button .. ": " .. ns.Keys.buttonName(button, S().buttonNames) end
+  out[32], out[33] = "Wheel Up", "Wheel Down"
+  return out
+end
+
+local function toChoice(button) return button == "WHEELUP" and 32 or button == "WHEELDOWN" and 33 or button end
+local function fromChoice(value) return value == 32 and "WHEELUP" or value == 33 and "WHEELDOWN" or value end
+
+function Options.setOverride(button, mods, line, text, hidden)
+  local key = ns.Keys.slot(button, mods) .. "|" .. line
+  if hidden then
+    ns.overrides()[key] = { hidden = true }
+  elseif text and text ~= "" then
+    ns.overrides()[key] = { text = text }
+  else
+    ns.overrides()[key] = nil
+  end
+  changed()
+end
+
+function Options.removeOverride(key)
+  ns.overrides()[key] = nil
+  changed()
+end
+
+function Options.setButtonName(button, name)
+  S().buttonNames[button] = (name and name ~= "") and name or nil
+  changed()
+end
+
+-- target = { type = "default"|"rowHeader"|"colHeader"|"kind"|"row"|"col"|"cell", kind?, button?, mods? }
+local function styleTable(target, create)
+  local styles = S().styles
+  if target.type == "default" then return styles.default end
+  if target.type == "rowHeader" then return styles.headers.row end
+  if target.type == "colHeader" then return styles.headers.col end
+  local group, key
+  if target.type == "kind" then group, key = styles.kinds, target.kind
+  elseif target.type == "row" then group, key = styles.rows, target.button
+  elseif target.type == "col" then group, key = styles.cols, target.mods
+  else group, key = styles.cells, ns.Keys.slot(target.button, target.mods) end
+  if not group[key] and create then group[key] = {} end
+  return group[key] or {}
+end
+
+-- A nil value means inherit; it is stored as false so defaults are not filled back in.
+function Options.setStyle(target, prop, value)
+  if value == nil then value = false end
+  styleTable(target, true)[prop] = value
+  changed()
+end
+
+local selected = {
+  style = "default", styleButton = 1, styleMods = "",
+  back = "grid", backButton = 1, backMods = "",
+  labelButton = 1, labelMods = "", labelLine = "friend", labelText = "",
+}
+
+local STYLE_TARGETS = {
+  default = "Everything (default)", rowHeader = "Row headers", colHeader = "Column headers",
+  row = "A row", col = "A column", cell = "A row and column",
+}
+for kind, name in pairs(LINES) do STYLE_TARGETS["kind:" .. kind] = "Casts: " .. name end
+
+local function styleTarget()
+  local kind = selected.style:match("^kind:(.+)$")
+  if kind then return { type = "kind", kind = kind } end
+  return { type = selected.style, button = selected.styleButton, mods = selected.styleMods }
+end
+
+local function mediaList(kind)
+  local out = {}
+  local lib = LibStub and LibStub("LibSharedMedia-3.0", true)
+  if lib then
+    for _, name in ipairs(lib:List(kind)) do out[name] = name end
+  end
+  return out
+end
+
+-- Builders. `get` and `set` are per control.
+local order = 0
+local function option(kind, name, extra)
+  order = order + 1
+  local out = { type = kind, name = name, order = order }
+  for k, v in pairs(extra or {}) do out[k] = v end
+  return out
+end
+
+local function toggle(name, read, write, extra)
+  extra = extra or {}
+  extra.get = function() return read() end
+  extra.set = function(_, v) write(v and true or false); changed() end
+  return option("toggle", name, extra)
+end
+
+local function choice(name, values, read, write, extra)
+  extra = extra or {}
+  extra.values = values
+  extra.get = function() return read() end
+  extra.set = function(_, v) if v ~= nil then write(v); changed() end end
+  return option("select", name, extra)
+end
+
+local function slider(name, low, high, step, read, write, extra)
+  extra = extra or {}
+  extra.min, extra.max, extra.step = low, high, step
+  extra.get = function() return read() end
+  extra.set = function(_, v) write(v); changed() end
+  return option("range", name, extra)
+end
+
+local function color(name, read, write, extra)
+  extra = extra or {}
+  extra.hasAlpha = true
+  extra.get = function()
+    local value = read()
+    if value then return unpack(value) end
+    return 1, 1, 1, 1
+  end
+  extra.set = function(_, r, g, b, a) write({ r, g, b, a }); changed() end
+  return option("color", name, extra)
+end
+
+local function group(name, args)
+  return option("group", name, { args = args })
+end
+
+local function generalPage()
+  local args = {
+    shown = toggle("Show the grid", function() return S().shown end, function(v) S().shown = v end),
+    locked = toggle("Lock position", function() return S().locked end, function(v) S().locked = v end),
+    dropEmpty = toggle("Drop empty rows and columns", function() return S().dropEmpty end,
+      function(v) S().dropEmpty = v end),
+    unlearned = choice("Spells you have not learned", { hide = "Hide", dim = "Show dimmed" },
+      function() return S().unlearned end, function(v) S().unlearned = v end),
+    unlearnedAlpha = slider("Unlearned fade strength", 0.1, 0.9, 0.05,
+      function() return S().unlearnedAlpha end, function(v) S().unlearnedAlpha = v end),
+    dimHeader = option("header", "Dim casts you cannot use right now"),
+    dimEnabled = toggle("Enable", function() return S().dimUnusable.enabled end,
+      function(v) S().dimUnusable.enabled = v end),
+    dimAlpha = slider("Fade strength", 0.1, 0.9, 0.05, function() return S().dimUnusable.alpha end,
+      function(v) S().dimUnusable.alpha = v end),
+  }
+  for _, reason in ipairs({ { "cooldown", "On cooldown" }, { "resource", "Not enough mana or other resource" },
+                            { "range", "Out of range" }, { "conditions", "Form, combat, pet and other requirements" } }) do
+    local key = reason[1]
+    args["dim_" .. key] = toggle(reason[2], function() return S().dimUnusable[key] end,
+      function(v) S().dimUnusable[key] = v end)
+  end
+  args.sharingHeader = option("header", "Sharing")
+  args.useShared = toggle("Use the shared settings", function() return ns.db.chars[ns.charKey].useShared end,
+    function(v) ns.Config.setUseShared(ns.db, ns.charKey, v) end)
+  args.copyFrom = choice("Copy settings from a character", function()
+    local out = {}
+    for _, key in ipairs(ns.Config.otherCharacters(ns.db, ns.charKey)) do out[key] = key end
+    return out
+  end, function() return nil end, function(v) ns.Config.copyFrom(ns.db, ns.charKey, v) end, {
+    confirm = function() return "Replace this character's settings with a copy? Typed labels are not changed." end,
+  })
+  args.namesHeader = option("header", "Mouse button names")
+  for button = 4, 31 do
+    args["name" .. button] = option("input", "Button " .. button, {
+      get = function() return ns.Keys.buttonName(button, S().buttonNames) end,
+      set = function(_, v)
+        if v == ns.Keys.buttonName(button, {}) then v = "" end
+        Options.setButtonName(button, v)
+      end,
+      hidden = function()
+        if button <= 5 or S().buttonNames[button] then return false end
+        local layout = ns.Grid.layout
+        return not (layout and layout.rows[button])
+      end,
+    })
+  end
+  return group("General", args)
+end
+
+local function layoutPage()
+  local function L() return S().layout end
+  local args = {
+    mode = choice("Cell sizing", {
+      fixed = "All cells the same", rows = "Height per row", columns = "Width per column",
+      full = "Fully automatic", manual = "Manual widths",
+    }, function() return L().mode end, function(v) L().mode = v end),
+    fixedW = slider("Fixed width (0 = fit)", 0, 600, 1, function() return L().fixedW end,
+      function(v) L().fixedW = v end, { hidden = function() return L().mode ~= "fixed" end }),
+    fixedH = slider("Fixed height (0 = fit)", 0, 300, 1, function() return L().fixedH end,
+      function(v) L().fixedH = v end, { hidden = function() return L().mode ~= "fixed" end }),
+    padding = slider("Space inside cells", 0, 40, 1, function() return L().padding end, function(v) L().padding = v end),
+    gap = slider("Space between cells", 0, 60, 1, function() return L().gap end, function(v) L().gap = v end),
+    rowHeaders = choice("Row headers", { words = "Words", icons = "Icons", none = "None" },
+      function() return S().headers.row end, function(v) S().headers.row = v end),
+    colHeaders = choice("Column headers", { words = "Words", icons = "Icons", none = "None" },
+      function() return S().headers.col end, function(v) S().headers.col = v end),
+    colAlign = choice("Column header alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
+      function() return S().headerAlign.col end, function(v) S().headerAlign.col = v end),
+    rowAlign = choice("Row header alignment", { TOP = "Top", MIDDLE = "Center", BOTTOM = "Bottom" },
+      function() return S().headerAlign.row end, function(v) S().headerAlign.row = v end),
+    display = choice("Show casts as", { name = "Name", icon = "Icon", both = "Icon and name" },
+      function() return S().castDisplay end, function(v) S().castDisplay = v end),
+    iconSize = slider("Icon size (0 = match the font)", 0, 64, 1, function() return S().iconSize end,
+      function(v) S().iconSize = v end),
+    iconBorder = toggle("Border icons in the line's color", function() return S().iconBorder end,
+      function(v) S().iconBorder = v end),
+    widthsHeader = option("header", "Manual column widths (0 = fit); you can also drag column edges while unlocked",
+      { hidden = function() return L().mode ~= "manual" end }),
+  }
+  for index, mods in ipairs(MOD_ORDER) do
+    args["width" .. index] = slider(MODS[mods], 0, 600, 1, function() return L().manualWidths[mods] or 0 end,
+      function(v) L().manualWidths[mods] = v >= 30 and v or nil end,
+      { hidden = function() return L().mode ~= "manual" end })
+  end
+  return group("Layout", args)
+end
+
+local function isPositional(which, wanted)
+  return which ~= wanted and which ~= "cell"
+end
+
+local function textPage()
+  local function get(prop) return styleTable(styleTarget())[prop] or nil end
+  local function set(prop, value) Options.setStyle(styleTarget(), prop, value) end
+  local function selectProp(name, prop, values)
+    return choice(name, function()
+      local out = type(values) == "function" and values() or {}
+      if type(values) == "table" then for k, v in pairs(values) do out[k] = v end end
+      out[INHERIT] = "Inherit"
+      return out
+    end, function() return get(prop) or INHERIT end,
+    function(v) set(prop, v ~= INHERIT and v or nil) end)
+  end
+  return group("Text", {
+    target = choice("Change the text of", STYLE_TARGETS, function() return selected.style end,
+      function(v) selected.style = v end),
+    button = choice("Row", buttonValues, function() return toChoice(selected.styleButton) end,
+      function(v) selected.styleButton = fromChoice(v) end,
+      { hidden = function() return isPositional(selected.style, "row") end }),
+    mods = choice("Column", MODS, function() return selected.styleMods end, function(v) selected.styleMods = v end,
+      { hidden = function() return isPositional(selected.style, "col") end }),
+    note = option("description",
+      "The most specific setting wins: a row and column, then the kind of cast, then the row, then the column."),
+    font = selectProp("Font", "font", function() return mediaList("font") end),
+    size = slider("Size (0 = inherit)", 0, 64, 1, function() return get("size") or 0 end,
+      function(v) set("size", v > 0 and v or nil) end),
+    outline = selectProp("Outline", "outline", { NONE = "None", OUTLINE = "Thin", THICKOUTLINE = "Thick" }),
+    shadow = selectProp("Shadow", "shadow", { on = "On", off = "Off" }),
+    color = color("Color", function() return get("color") end, function(v) set("color", v) end),
+    inheritColor = option("execute", "Inherit color", { func = function() set("color", nil) end }),
+  })
+end
+
+local function backgroundPage()
+  local function B() return S().backgrounds end
+  local function slot()
+    if selected.back == "grid" then return B(), "grid" end
+    if selected.back == "row" then return B().rows, selected.backButton end
+    if selected.back == "col" then return B().cols, selected.backMods end
+    return B().cells, ns.Keys.slot(selected.backButton, selected.backMods)
+  end
+  local function border() return S().border end
+  return group("Backgrounds and border", {
+    target = choice("Background of", { grid = "The whole grid", row = "A row", col = "A column", cell = "One cell" },
+      function() return selected.back end, function(v) selected.back = v end),
+    button = choice("Row", buttonValues, function() return toChoice(selected.backButton) end,
+      function(v) selected.backButton = fromChoice(v) end,
+      { hidden = function() return isPositional(selected.back, "row") end }),
+    mods = choice("Column", MODS, function() return selected.backMods end, function(v) selected.backMods = v end,
+      { hidden = function() return isPositional(selected.back, "col") end }),
+    color = color("Color", function() local t, k = slot(); return t[k] end, function(v) local t, k = slot(); t[k] = v end),
+    clear = option("execute", "No background", { func = function() local t, k = slot(); t[k] = nil; changed() end }),
+    borderHeader = option("header", "Border"),
+    enabled = toggle("Show a border", function() return border().enabled end, function(v) border().enabled = v end),
+    texture = choice("Border style", function()
+      local out = mediaList("border")
+      out[border().texture] = border().texture
+      return out
+    end, function() return border().texture end, function(v) border().texture = v end),
+    size = slider("Border size", 4, 32, 1, function() return border().size end, function(v) border().size = v end),
+    borderColor = color("Border color", function() return border().color end, function(v) border().color = v end),
+  })
+end
+
+local function labelPage()
+  local function add(hidden)
+    if not hidden and selected.labelText == "" then return end
+    Options.setOverride(selected.labelButton, selected.labelMods, selected.labelLine,
+      selected.labelText, hidden)
+  end
+  local args = {
+    about = option("description",
+      "Your own text for one line of one cell. It is kept for this character until you remove it."),
+    button = choice("Row", buttonValues, function() return toChoice(selected.labelButton) end,
+      function(v) selected.labelButton = fromChoice(v) end),
+    mods = choice("Column", MODS, function() return selected.labelMods end, function(v) selected.labelMods = v end),
+    line = choice("Line", LINES, function() return selected.labelLine end, function(v) selected.labelLine = v end,
+      { sorting = LINE_ORDER }),
+    text = option("input", "Text", {
+      get = function() return selected.labelText end,
+      set = function(_, v) selected.labelText = v or "" end,
+    }),
+    add = option("execute", "Set label", { func = function() add(false) end }),
+    hide = option("execute", "Hide this line", { func = function() add(true) end }),
+    listHeader = option("header", "Your labels (click one to remove it)"),
+  }
+  -- Rebuilt each time the screen is drawn, so the list is current.
+  local keys = {}
+  for key in pairs(ns.overrides()) do keys[#keys + 1] = key end
+  table.sort(keys)
+  for index, key in ipairs(keys) do
+    local button, mods, line = key:match("^([^|]+)|([^|]*)|(.+)$")
+    local override = ns.overrides()[key]
+    args["label" .. index] = option("execute", string.format("%s %s, %s: %s",
+      MODS[mods] or mods, ns.Keys.buttonName(tonumber(button) or button, S().buttonNames), LINES[line] or line,
+      override.hidden and "(hidden)" or override.text), {
+      width = "full", func = function() Options.removeOverride(key) end,
+    })
+  end
+  return group("My labels", args)
+end
+
+function Options.table()
+  order = 0
+  return {
+    type = "group", name = "ClickGrid", childGroups = "tab",
+    args = {
+      general = generalPage(), layout = layoutPage(), text = textPage(), background = backgroundPage(),
+      labels = labelPage(),
+    },
+  }
+end
+
+function Options.open()
+  local config = LibStub and LibStub("AceConfig-3.0", true)
+  local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
+  if not config or not dialog then
+    print("ClickGrid: the settings screen libraries did not load.")
+    return
+  end
+  if not Options.registered then
+    Options.registered = true
+    config:RegisterOptionsTable("ClickGrid", Options.table)
+    dialog:SetDefaultSize("ClickGrid", 720, 640)
+  end
+  dialog:Open("ClickGrid")
+end

@@ -1,0 +1,98 @@
+local h = require("tests.helpers")
+local Wow = require("tests.wow")
+local fx = Wow.fx
+
+local function started()
+  local w = Wow.new{ bindings = { fx.binding{ keybind = "BUTTON5", spell = "Blink", global = true } } }
+  w.login()
+  return w, w.ns.Options
+end
+
+test("labels are set and removed per character", function()
+  local w, O = started()
+  O.setOverride(5, "CTRL", "friend", "Mine", false)
+  h.eq(w.ns.overrides()["5|CTRL|friend"], { text = "Mine" })
+  w.flush()
+  h.eq(w.visible()["Mine"] ~= nil, true)
+  O.setOverride(5, "", "global", "", true)
+  h.eq(w.ns.overrides()["5||global"], { hidden = true })
+  O.removeOverride("5|CTRL|friend")
+  h.eq(w.ns.overrides()["5|CTRL|friend"], nil)
+end)
+
+test("inherit stores false", function()
+  local w, O = started()
+  O.setStyle({ type = "kind", kind = "friend" }, "color", nil)
+  h.eq(w.ns.settings().styles.kinds.friend.color, false)
+  O.setStyle({ type = "cell", button = 5, mods = "CTRL" }, "size", 20)
+  h.eq(w.ns.settings().styles.cells["5|CTRL"].size, 20)
+end)
+
+test("button names", function()
+  local w, O = started()
+  O.setButtonName(5, "Thumb")
+  h.eq(w.ns.settings().buttonNames[5], "Thumb")
+  w.flush()
+  h.eq(w.visible()["Thumb"] ~= nil, true)
+  O.setButtonName(5, "")
+  h.eq(w.ns.settings().buttonNames[5], nil)
+end)
+
+test("sharing and copying from another character", function()
+  local w, O = started()
+  w.ns.db.chars["Other-Realm"] = { useShared = false, overrides = {}, own = { locked = true } }
+  local options = O.table()
+  options.args.general.args.copyFrom.set(nil, "Other-Realm")
+  h.eq({ w.ns.settings().locked, w.ns.db.chars[w.ns.charKey].useShared }, { true, false })
+  options.args.general.args.useShared.set(nil, true)
+  h.eq(w.ns.settings().locked, false)
+end)
+
+-- Calls every getter, list and visibility function in the settings table, and sets every value back to itself.
+test("every control reads and writes without error", function()
+  local w, O = started()
+  O.setOverride(5, "", "global", "Mine", false)
+  local count = 0
+  local function walk(node, path, inherited)
+    local get, set = node.get or inherited.get, node.set or inherited.set
+    for _, key in ipairs({ "name", "values", "hidden", "disabled" }) do
+      if type(node[key]) == "function" then node[key]({ path[#path] }) end
+    end
+    if node.type == "group" then
+      for name, child in pairs(node.args) do
+        local nextPath = { unpack(path) }
+        nextPath[#nextPath + 1] = name
+        walk(child, nextPath, { get = get, set = set })
+      end
+    elseif node.type ~= "execute" and node.type ~= "description" and node.type ~= "header" then
+      count = count + 1
+      local info = { path[#path] }
+      if node.type == "color" then
+        local r, g, b, a = get(info)
+        set(info, r or 1, g or 1, b or 1, a or 1)
+      else
+        set(info, get(info))
+      end
+      w.flush()
+    end
+  end
+  walk(O.table(), { "root" }, {})
+  h.eq(count > 25, true)
+end)
+
+-- The real library rejects unknown keys and wrong types, which the fake game would not notice.
+test("Ace3 accepts the settings table", function()
+  local w, O = started()
+  for _, file in ipairs({ "Libs/LibStub/LibStub.lua", "Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
+                          "Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua" }) do
+    local chunk = assert(loadfile(file))
+    setfenv(chunk, w.env)
+    chunk("ClickGrid", {})
+  end
+  O.setOverride(5, "", "global", "Mine", false)
+  local registry = w.env.LibStub("AceConfigRegistry-3.0")
+  registry:ValidateOptionsTable(O.table(), "ClickGrid")
+  local bad = O.table()
+  bad.args.general.args.shown.nonsense = true
+  h.eq(pcall(registry.ValidateOptionsTable, registry, bad, "ClickGrid"), false)
+end)
