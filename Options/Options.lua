@@ -601,7 +601,6 @@ function Options.register()
   local ok, err = pcall(function()
     Options.registerWidgets()
     config:RegisterOptionsTable("ClickGrid", Options.table)
-    dialog:SetDefaultSize("ClickGrid", 720, 640)
   end)
   if not ok then
     print("ClickGrid: the settings could not be set up: " .. tostring(err))
@@ -618,8 +617,5 @@ function Options.open()
     print("ClickGrid: the settings screen libraries did not load.")
     return
   end
-  if Options.register() then
-    local _, dialog = libraries()
-    dialog:Open("ClickGrid")
-  end
+  if Options.register() then ns.Window.open() end
 end

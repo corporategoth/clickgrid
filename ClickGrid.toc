@@ -24,4 +24,5 @@ Sources\Clicked.lua
 UI\Grid.lua
 UI\Castable.lua
 Options\Options.lua
+Options\Window.lua
 ClickGrid.lua

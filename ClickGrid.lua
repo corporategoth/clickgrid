@@ -124,6 +124,7 @@ SlashCmdList.CLICKGRID = function(message)
   if command == "debug" then return showDebug() end
   if COMMANDS[command] then
     COMMANDS[command](ns.settings())
+    ns.Window.refresh()
     return ns.Refresh()
   end
   if command ~= "" then say("commands: show, hide, lock, unlock, debug; or no command for settings") return end

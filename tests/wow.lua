@@ -3,6 +3,13 @@ local fx = require("tests.fixtures")
 
 local Wow = {}
 
+-- The game adds split to strings; Ace3 calls it as a method.
+string.split = string.split or function(separator, text)
+  local out = {}
+  for piece in (text .. separator):gmatch("(.-)" .. separator:gsub("%p", "%%%0")) do out[#out + 1] = piece end
+  return unpack(out)
+end
+
 local Object = {}
 Object.__index = function(self, key)
   local method = Object[key]
@@ -105,6 +112,14 @@ function Wow.new(opts)
     return o
   end
   env.UIParent = new(world, "frame")
+  world.libraryErrors = {}
+  env.geterrorhandler = function()
+    return function(err) world.libraryErrors[#world.libraryErrors + 1] = tostring(err) end
+  end
+  env.GameTooltip = new(world, "tooltip", env.UIParent)
+  env.PlaySound = function() end
+  env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+  env.table = setmetatable({ wipe = env.wipe }, { __index = table })
   env.GetLocale = function() return "enUS" end
   env.C_UIFileAsset = { IsKnownFile = function() return true end }
   env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
