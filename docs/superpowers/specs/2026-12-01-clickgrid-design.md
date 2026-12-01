@@ -78,6 +78,53 @@ or per character.
 Clicked uses `IsSpellKnown(id, false)` in `Addon:IsBindingValidForCurrentState`; check in game that it
 handles spell ranks and pet spells correctly before relying on it.
 
+## Dimming what cannot be cast right now
+
+An option, **off by default** (agreed), dims casts that cannot be used at this moment: on cooldown, out of
+range, not enough mana or other resource, or otherwise unusable (agreed). Each reason can be turned off
+separately **(my call)**. It never hides, moves or resizes anything.
+
+- Look: the same fade as unlearned dimming, with its own strength (default 40%); icons are also
+  desaturated. On a joined line only the affected casts fade **(my call)**.
+- Cooldown: use only the flags Rotation Master's notes record as never secret (`isEnabled`, `isActive`,
+  `isOnGCD` from `C_Spell.GetSpellCooldown`). The global cooldown alone does not dim. Cooldown start and
+  duration can be secret in combat and are never read; there are no countdowns.
+- Resource and other usability: `C_Spell.IsSpellUsable`. Range: `C_Spell.IsSpellInRange`. The notes list
+  both as not restricted; range has not been verified in game for this purpose.
+- A cast bound only for or against certain states also dims when those do not hold: combat (Clicked's
+  load setting, or `combat`/`nocombat` in a macro clause), and Clicked's form and pet settings
+  **(my call)**.
+- Range needs a unit **(my call)**: for friendly and friendly dead lines, the mouseover unit if it is
+  friendly, else the target if friendly; for enemy lines and global lines, the target. With no suitable
+  unit, or a spell with no range, range never dims.
+- Items: item usability, range and cooldown where readable.
+- An unreadable or unknown answer never dims.
+- Range has no event, so while the option is on and the grid is shown it is checked a few times a second.
+  With the option off, none of this work runs.
+- Labels typed by the player are never dimmed. Select and Menu are never dimmed.
+
+## Name, icon or both
+
+A setting shows each cast as **name** (default **(my call)**), **icon**, or **both** (agreed), icon
+before the name. Items use the item icon, unsorted macros their Clicked macro icon. Select, Menu and
+typed labels are always words **(my call)**. Joined casts in icon mode sit side by side. Icon size can be
+set; by default it matches the line's font size **(my call)**. Dimming applies to icons too.
+
+Icons have no text color, so in icon mode green, red, gray and purple would be lost. Each cast icon can
+have a thin border in its line's color; it is on by default **(my call)**.
+
+## Header labels
+
+Headers can be **icons**, **words** or **none** (agreed). Row headers and column headers are chosen
+separately **(my call)**; both default to words.
+
+- Icons: rows show a mouse with the clicked button highlighted (wheel with a direction; buttons 4 and up
+  show their number, so typed button names are not shown). Columns show key caps for Ctrl, Shift and Alt,
+  several for a combination. The Normal column has an empty header, and if it is the only column, the
+  header row takes no space.
+- None: that header row or column is not drawn and takes no space.
+- The icon artwork is made for this addon **(my call)**.
+
 ## Reading Clicked
 
 - List bindings with `Clicked:IterateActiveBindings()`. Only these, so the grid follows the character and
@@ -207,8 +254,8 @@ single macros holding all their casts. For example:
   fills, separate spell bindings for the same click are not shown on that line **(my call)**.
 - Where Clicked drops one of two conflicting bindings (select or menu against spells or macros on the same
   click and side), the grid drops the same one **(my call)**.
-- Bindings that differ only by combat, form or pet conditions stay joined; the grid does not follow those
-  states **(my call)**.
+- Bindings that differ only by combat, form or pet conditions stay joined. The grid never adds or removes
+  lines for those states; the optional dimming above can fade the ones that do not apply **(my call)**.
 
 ## Overrides
 

@@ -35,7 +35,10 @@
 Button  = integer 1..31 | "WHEELUP" | "WHEELDOWN"
 Mods    = "" or CTRL, SHIFT, ALT joined with "-" in that order ("CTRL-SHIFT")
 Line    = "friend" | "friendDead" | "enemy" | "enemyDead" | "global" | "special"
-Entry   = { button=Button, mods=Mods, line=Line, text=string, unknown=true? }   -- list order is display order
+Entry   = { button=Button, mods=Mods, line=Line, text=string, unknown=true?,
+            icon=(number|string)?, ref={type="spell"|"item", id=number|string}?, when={combat=bool?, binding=table?}? }
+          -- list order is display order; ref is nil for specials, macro-name fallbacks and labels
+Run     = { text=string, unknown=bool, icon=?, ref=?, when=? }
 Slot    = tostring(button) .. "|" .. mods                        -- e.g. "5|CTRL", "1|"
 ```
 
@@ -91,7 +94,7 @@ Combination columns sort by number of modifiers, then CTRL-SHIFT, CTRL-ALT, SHIF
 **Files:** Create `Core/Macro.lua`, `tests/test_macro.lua`
 
 **Interfaces:**
-- Produces: `ns.Macro.parse(text) -> casts` or `nil`. `casts` is an ordered list of `{ name=string, lines={Line,...} }`; `lines` is empty when no bracket group of the clause has `help` or `harm`. A clause with several groups collects one line per group, deduplicated; if any group of a clause lacks `help`/`harm`, its `lines` is empty. `nil` when there are no cast lines or anything is unsupported.
+- Produces: `ns.Macro.parse(text) -> casts` or `nil`. `casts` is an ordered list of `{ name=string, lines={Line,...}, combat=bool? }` (`combat` is true for `combat`, false for `nocombat`, nil when absent or when groups disagree; the Task 2 tests omit it where nil, and the paladin test must expect `combat=false` on Redemption and Cannibalize); `lines` is empty when no bracket group of the clause has `help` or `harm`. A clause with several groups collects one line per group, deduplicated; if any group of a clause lacks `help`/`harm`, its `lines` is empty. `nil` when there are no cast lines or anything is unsupported.
 
 Reads `/cast` and `/use` only (case-insensitive); every other line is ignored. Commands are one per line. Strip a leading `!` and a trailing `(Rank N)` from names. Unsupported (return `nil`): `/castsequence`, `/castrandom`, `/userandom`, unbalanced brackets, an empty clause, a numeric or `item:` argument.
 
@@ -142,7 +145,7 @@ end)
 
 **Interfaces:**
 - Consumes: `ns.Keys.parse`, `ns.Keys.slot`, `ns.Macro.parse`.
-- Produces: `ns.ClickedMap.entries(bindings, env) -> { Entry,... }`. `bindings` is the list in Clicked's active order. `env.name(binding) -> string|nil` (spell or item name without rank; nil while unloaded), `env.knowsBinding(binding) -> boolean` (SPELL only), `env.knowsSpell(name) -> boolean` (macro casts).
+- Produces: `ns.ClickedMap.entries(bindings, env) -> { Entry,... }`. `bindings` is the list in Clicked's active order. `env.name(binding) -> string|nil` (spell or item name without rank; nil while unloaded), `env.knowsBinding(binding) -> boolean` (SPELL only), `env.knowsSpell(name) -> boolean` (macro casts), `env.icon(binding)` and `env.spellIcon(name)` (may be nil). Entries carry `icon`, `ref` and `when` (`when.combat` from the macro clause or `binding.load.combat` when selected; `when.binding` is the source binding). Tests compare slot, line and text, plus one test that `icon`, `ref` and `when.combat` are set for a spell, an item and a macro cast and absent on Select.
 - Produces (fixtures): `fx.binding{ keybind=, type="SPELL", frame={hostility, vitals}|nil, global=boolean, spell=, item=, macro=, macroName=, order=1, uid= }` building Clicked's real shape: `actionType, keybind, uid, action={spellValue,itemValue,macroValue,macroName,executionOrder}, targets={hovercastEnabled, hovercast={hostility,vitals}, regularEnabled, regular={{unit="DEFAULT",hostility="ANY",vitals="ANY"}}}`.
 
 Rules, from the spec's placement, macro and several-bindings sections:
@@ -215,9 +218,9 @@ The five tests shown as comments or empty must be written with assertions that m
 
 **Interfaces:**
 - Consumes: `ns.Keys.slot/rowOrder/colOrder`.
-- Produces: `ns.Model.build(entries, overrides, dropEmpty, unlearned) -> { rows={Button}, cols={Mods}, cells={ [Slot]=Cell } }`; `unlearned = "hide"|"dim"`; `Cell = { friend=string?, friendDead=string?, enemy=string?, enemyDead=string?, global=string?, special=string?, runs={ [Line]={ {text=string, unknown=bool}, ... } } }`. `overrides = { [Slot .. "|" .. Line] = { text=string } | { hidden=true } }`.
+- Produces: `ns.Model.build(entries, overrides, dropEmpty, unlearned) -> { rows={Button}, cols={Mods}, cells={ [Slot]=Cell } }`; `unlearned = "hide"|"dim"`; `Cell = { friend=string?, friendDead=string?, enemy=string?, enemyDead=string?, global=string?, special=string?, runs={ [Line]={ Run, ... } } }`. `overrides = { [Slot .. "|" .. Line] = { text=string } | { hidden=true } }`.
 
-Several texts on one line join with " / ", repeats removed, order kept (a name that is both known and unknown counts as known). With `"hide"`, unknown entries are discarded before anything else. With `"dim"`, they are kept and marked in `runs`; the line string is the same joined text. Override runs are never unknown. An override replaces or removes a line and can create a cell. With `dropEmpty` false the rows `1,3,2,5,4` and columns `"",CTRL,SHIFT,ALT` are always present, plus any others in use.
+Several texts on one line join with " / ", repeats removed, order kept (a name that is both known and unknown counts as known). With `"hide"`, unknown entries are discarded before anything else. With `"dim"`, they are kept and marked in `runs`; the line string is the same joined text. Override runs are never unknown. Runs keep `icon`, `ref` and `when` from their entry. An override replaces or removes a line and can create a cell. With `dropEmpty` false the rows `1,3,2,5,4` and columns `"",CTRL,SHIFT,ALT` are always present, plus any others in use.
 
 - [ ] **Step 1: Write the failing tests:** `joins and dedupes` ({A, B, A} gives "A / B"); `override replaces, hides, creates`; `hidden last line drops its row and column`; `dropEmpty drops Normal and Left too` (only `5|CTRL` gives rows `{5}`, cols `{"CTRL"}`); `dropEmpty false keeps base rows and columns`; `dead-only cell keeps its row`; `nothing bound gives empty rows and cols`; `hide drops an unknown-only column`; `dim keeps it and marks the run`; `known wins over unknown for the same name`.
 - [ ] **Step 2:** Run; expect failures.
@@ -244,8 +247,8 @@ No target → `friendDead`. Dead: friendly → `friendDead`, not friendly → `e
 **Interfaces:**
 - Consumes: the Task 4 model.
 - Produces: `ns.Layout.compute(model, cfg, measure) -> L`.
-  `cfg = { mode="fixed"|"rows"|"columns"|"full"|"manual", fixedW=number?, fixedH=number?, manualWidths={[Mods]=number}, padding=number, gap=number }`.
-  `measure(text, kind, button, mods) -> width, height`; `kind` is a Line, `"rowHeader"` or `"colHeader"` (header calls pass the row name or column name as `text`; names come from `cfg.rowNames[button]`, `cfg.colNames[mods]`).
+  `cfg` also has `headers={row="words"|"icons"|"none", col=same}`; with `"none"`, or when every column header measures zero wide, that header takes no size and no gap. `cfg = { mode="fixed"|"rows"|"columns"|"full"|"manual", fixedW=number?, fixedH=number?, manualWidths={[Mods]=number}, padding=number, gap=number }`.
+  `measure(text, kind, button, mods, runs) -> width, height` (`runs` is nil for headers; header sizes may be zero wide); `kind` is a Line, `"rowHeader"` or `"colHeader"` (header calls pass the row name or column name as `text`; names come from `cfg.rowNames[button]`, `cfg.colNames[mods]`).
   `L = { width, height, rowHeaderW, colHeaderH, cols={[Mods]={x,w}}, rows={[Button]={y,h}}, cells={[Slot]={x,y,w,h, lines={ {kind=Line, text=string, y=number, h=number}, ... }}} }`. Offsets are from the top left, y downward; line `y` is relative to its cell. All three target kinds that exist in a cell get a line entry with the same `y`.
 
 Per row: `lineH` = tallest text in the row. Cell line count = (friend and 1) + (any target cast and 1) + (global and 1) + (special and 1). Row line count = max of every cell count, 2 if the row has both a friend cell and a target cell, else 1. Friend is at the top, target lines at the bottom, and middle lines (global, then special) are centered in what is left after this cell's own top and bottom lines. Height = count × lineH + 2 × padding; width = widest text in the column (all target casts, and the column header) + 2 × padding. `fixed`: all equal to the maximum, or `fixedW`/`fixedH`. `rows`: equal widths. `columns`: equal heights. `full`: both per. `manual`: `manualWidths[mods]`, falling back to automatic; heights per row. `gap` separates cells and headers.
@@ -256,7 +259,7 @@ Per row: `lineH` = tallest text in the row. Cell line count = (friend and 1) + (
   - `screenshot rows`: friend+enemy cell, enemy-only cell, special-only cell in one row: height 24; enemy-only line `y` = 12; special line `y` = 7.
   - `three-line cell`: friend, global, enemy gives height 34 with `y` 2, 12, 22.
   - `top and middle without bottom` in a two-line row: middle `y` = 12.
-  - `headers`: `rowHeaderW` is the widest row name with no padding added; `colHeaderH` is 10; empty model gives `width` 0 and `height` 0.
+  - `headers`: `rowHeaderW` is the widest row name with no padding added; `colHeaderH` is 10; `headers none` and an icon-mode lone Normal column (measure returns width 0) give zero size and no gap; empty model gives `width` 0 and `height` 0.
 - [ ] **Step 2:** Run; expect failures. **Step 3:** Implement. **Step 4:** Run; expect pass. **Step 5:** Commit `feat: grid layout and sizing modes`.
 
 ### Task 7: Styles and settings storage
@@ -266,7 +269,7 @@ Per row: `lineH` = tallest text in the row. Cell line count = (friend and 1) + (
 **Interfaces:**
 - Produces: `ns.Style.resolve(styles, prop, kind, button, mods) -> value`; `styles = { default={}, headers={row={},col={}}, kinds={[Line]={}}, rows={[Button]={}}, cols={[Mods]={}}, cells={[Slot]={}} }`; `prop` is `font|size|outline|shadow|color`. Order: cell, kind, row, column, default. For `kind="rowHeader"|"colHeader"`: that header table, then row or column, then default.
 - Produces: `ns.Style.background(backgrounds, button, mods) -> value|nil`; `backgrounds = { grid=?, rows={}, cols={}, cells={} }`; order cell, row, column (grid is drawn separately).
-- Produces: `ns.Config.defaults() -> Settings`, `Settings = { layout={mode="full", manualWidths={}, padding=4, gap=8}, styles=, backgrounds=, border={enabled=false, texture="Blizzard Tooltip", size=12, color={1,1,1,1}}, headerAlign={col="CENTER", row="MIDDLE"}, unlearned="hide", unlearnedAlpha=0.4, buttonNames={}, dropEmpty=true, locked=false, shown=true, position={point="CENTER", x=0, y=0} }`.
+- Produces: `ns.Config.defaults() -> Settings`, `Settings = { layout={mode="full", manualWidths={}, padding=4, gap=8}, styles=, backgrounds=, border={enabled=false, texture="Blizzard Tooltip", size=12, color={1,1,1,1}}, headerAlign={col="CENTER", row="MIDDLE"}, unlearned="hide", unlearnedAlpha=0.4, castDisplay="name", iconSize=0 (match font), iconBorder=true, headers={row="words", col="words"}, dimUnusable={enabled=false, alpha=0.4, cooldown=true, resource=true, range=true, conditions=true}, buttonNames={}, dropEmpty=true, locked=false, shown=true, position={point="CENTER", x=0, y=0} }`.
 - Produces: `ns.Config.init(db, charKey) -> db` (`db = { shared=Settings, chars={[key]={useShared=true, own=Settings?, overrides={}}} }`), `Config.get(db,key) -> Settings`, `Config.setUseShared(db,key,flag)`, `Config.copyFrom(db,key,otherKey)`, `Config.otherCharacters(db,key) -> sorted keys`.
 
 Defaults: font "Friz Quadrata TT", size 16, shadow true, default color white, header colors gold `{1,0.82,0,1}`; kind colors friend `{0.1,1,0.1,1}`, enemy `{1,0.1,0.1,1}`, friendDead and enemyDead `{0.6,0.6,0.6,1}`, global `{0.75,0.3,1,1}`, special white. `init` fills missing keys recursively without overwriting, but never refills a color the player cleared: a cleared property is stored as `false`, and `resolve` treats `false` as unset. First switch to own settings copies shared. `copyFrom` deep-copies the other character's effective settings into `own`, sets `useShared=false`, and leaves overrides alone.
@@ -323,7 +326,35 @@ Pages: **General** (shown, locked, drop empty, unlearned spells hide or dim with
 - [ ] **Step 4 (player, in game):** each control changes the grid at once; two characters can share, split and copy settings; labels do not copy.
 - [ ] **Step 5:** Commit `feat: settings screen`.
 
-### Task 11: README and full in-game pass
+### Task 11: Icons and header modes
+
+**Files:** Modify `UI/Grid.lua`, `Options/Options.lua`, `ClickGrid.toc`; Create `UI/Icons.lua`, `Media/Headers/*.tga`, `Media/Headers/make.py`
+
+**Interfaces:** Consumes `settings.castDisplay/iconSize/iconBorder/headers`, line `runs`. Produces `ns.Icons.header(axis, key) -> list of { texture=path, label=string? }` (`key` is a Button or Mods; `""` gives an empty list) and `ns.Icons.runParts(run, display) -> { icon=?, text=? }`.
+
+Each run is drawn as its own texture and font string (so one can be faded and desaturated alone), pooled and reused; the measure function sums the same parts, with " / " only between two text parts. A run without `icon` or `ref` shows text in every mode. `make.py` generates original uncompressed 32-bit TGAs with power-of-two sides: mouse (left, middle, right, side, wheel up, wheel down) and one key cap each for Ctrl, Shift, Alt; button numbers are drawn as text on top.
+
+- [ ] **Step 1:** Write `tests/test_icons.lua`: `runParts` for name/icon/both, a label run staying text in icon mode; `header("col","")` is empty; `header("col","CTRL-SHIFT")` has two parts; `header("row",9)` has label "9". Run; expect failure.
+- [ ] **Step 2:** Implement, including the options controls. **Step 3:** Run `luajit tests/run.lua`; expect pass.
+- [ ] **Step 4 (player, in game):** all three displays and all nine header combinations; borders show line colors.
+- [ ] **Step 5:** Commit `feat: cast icons and header modes`.
+
+### Task 12: Dim what cannot be cast
+
+**Files:** Create `Core/Castable.lua`, `UI/Castable.lua`, `tests/test_castable.lua`; Modify `UI/Grid.lua`, `Options/Options.lua`, `ClickGrid.toc`
+
+**Interfaces:** Produces `ns.Castable.rangeUnit(line, mouseover, target) -> "mouseover"|"target"|nil` where each argument is `{ exists=bool?, friendly=bool? }`; `ns.Castable.dimmed(facts, opts) -> bool` with `facts = { onCooldown=bool?, unusable=bool?, outOfRange=bool?, conditionBlocked=bool? }` and `opts = settings.dimUnusable`; `unusable` is governed by `opts.resource`. `ns.Grid.setRunDim(predicate)` restyles runs only, never layout.
+
+friend and friendDead use a friendly mouseover, else a friendly target; enemy, enemyDead and global use the target if it exists; special has none. Only a value that is readable and true dims. `onCooldown = isEnabled == false or (isActive and not isOnGCD)`, each read through the Task 8 secret guard; confirm what the flags mean in game before relying on this. Never read cooldown start or duration. `conditionBlocked` covers combat, and Clicked's `load.form` and `load.pet` from `when.binding` (read how `IsBindingValidForCurrentState` maps forms). An unlearned, dimmed run keeps the unlearned fade and is not faded twice.
+
+Events: `SPELL_UPDATE_COOLDOWN`, `SPELL_UPDATE_USABLE`, `UNIT_POWER_UPDATE` (player), `PLAYER_REGEN_DISABLED/ENABLED`, `UPDATE_SHAPESHIFT_FORM`, `UNIT_PET` (player), `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, plus a 0.2 s ticker. All registered only while enabled and shown.
+
+- [ ] **Step 1: Write the failing tests:** `off never dims`; `each reason dims only when its toggle is on`; `nil facts never dim`; `range unit table` (every line against friendly mouseover, hostile mouseover with friendly target, no units).
+- [ ] **Step 2:** Run; expect failures. **Step 3:** Implement. **Step 4:** Run `luajit tests/run.lua`; expect pass.
+- [ ] **Step 5 (player, in game, in and out of combat):** cooldown dims and clears, the global cooldown does not dim, out of mana, in and out of range, resurrect in combat; no Lua errors; nothing moves; no work with the option off.
+- [ ] **Step 6:** Commit `feat: dim casts that cannot be used now`.
+
+### Task 13: README and full in-game pass
 
 **Files:** Create `README.md`
 
