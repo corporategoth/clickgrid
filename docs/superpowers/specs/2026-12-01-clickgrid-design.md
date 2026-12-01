@@ -345,8 +345,8 @@ saved. A setting and a slash command show or hide it; `/clickgrid` opens setting
 
 ## Row and column order
 
-Approved 2026-12-01. An **Order** page lists the rows and columns on the grid, each with **Up** and **Down**
-buttons, plus **Reset order**. A dropped row or column keeps its place for when it returns; one never moved
+Approved 2026-12-01. An **Order** page lists the rows and columns on the grid, with **Up** and **Down** buttons for
+rows and **Left** and **Right** for columns **(my call)**, plus **Reset order**. A dropped row or column keeps its place for when it returns; one never moved
 goes after its neighbor in the default order **(my call)**. The order is a setting, so it is shared or per
 character and copied with the rest. Dragging headers was considered and not picked: it competes with dragging
 the grid and cannot work with headers off.

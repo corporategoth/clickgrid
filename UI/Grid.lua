@@ -416,6 +416,7 @@ end
 
 function Grid.rebuild(model, newSettings)
   settings = newSettings
+  Grid.model = model
   if not frame then create() end
   releaseAll()
   casts, targeted = {}, {}

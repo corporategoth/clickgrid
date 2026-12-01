@@ -34,6 +34,7 @@ function Config.defaults()
     headers = { row = "words", col = "words" },
     dimUnusable = { enabled = false, alpha = 0.4, cooldown = true, resource = true, range = true, conditions = true },
     buttonNames = {},
+    order = { rows = {}, cols = {} },
     dropEmpty = true, locked = false, shown = true,
     position = { point = "CENTER", x = 0, y = 0 },
   }

@@ -27,7 +27,7 @@ local function addRun(runs, entry)
   }
 end
 
-function Model.build(entries, overrides, dropEmpty, unlearned)
+function Model.build(entries, overrides, dropEmpty, unlearned, order)
   local slots = {}
   local function linesFor(slot)
     slots[slot] = slots[slot] or {}
@@ -84,5 +84,9 @@ function Model.build(entries, overrides, dropEmpty, unlearned)
     return out
   end
 
-  return { rows = ns.Keys.rowOrder(keys(usedRows)), cols = ns.Keys.colOrder(keys(usedCols)), cells = cells }
+  order = order or {}
+  return {
+    rows = ns.Keys.arrange(keys(usedRows), order.rows), cols = ns.Keys.arrange(keys(usedCols), order.cols, "col"),
+    cells = cells,
+  }
 end

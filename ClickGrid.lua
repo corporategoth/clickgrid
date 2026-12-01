@@ -37,7 +37,8 @@ local function rebuild()
   ns.pending.spell, ns.pending.item = {}, {}
   lastEntries = readSources()
   local settings = ns.settings()
-  local model = ns.Model.build(lastEntries, ns.overrides(), settings.dropEmpty, settings.unlearned)
+  local model = ns.Model.build(lastEntries, ns.overrides(), settings.dropEmpty, settings.unlearned,
+    settings.order)
   ns.Grid.rebuild(model, settings)
   updateTarget()
   ns.Dimmer.apply(settings)

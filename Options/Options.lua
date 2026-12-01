@@ -57,6 +57,29 @@ function Options.setButtonName(button, name)
   changed()
 end
 
+-- axis is "rows" or "cols"; delta -1 moves up (or left), 1 down (or right).
+function Options.move(axis, key, delta)
+  local visible = ns.Grid.model and ns.Grid.model[axis] or {}
+  S().order[axis] = ns.Keys.move(S().order[axis], visible, key, delta, axis == "cols" and "col" or nil)
+  -- The page is redrawn before the grid is, so the model is brought up to date here.
+  local onGrid, shown = {}, {}
+  for _, k in ipairs(visible) do onGrid[k] = true end
+  for _, k in ipairs(S().order[axis]) do
+    if onGrid[k] then shown[#shown + 1] = k end
+  end
+  if ns.Grid.model then ns.Grid.model[axis] = shown end
+  changed()
+end
+
+function Options.resetOrder()
+  S().order = { rows = {}, cols = {} }
+  if ns.Grid.model then
+    ns.Grid.model.rows = ns.Keys.arrange(ns.Grid.model.rows)
+    ns.Grid.model.cols = ns.Keys.arrange(ns.Grid.model.cols, nil, "col")
+  end
+  changed()
+end
+
 -- target = { type = "default"|"rowHeader"|"colHeader"|"kind"|"row"|"col"|"cell", kind?, button?, mods? }
 local function styleTable(target, create)
   local styles = S().styles
@@ -277,6 +300,30 @@ local function layoutPage()
   return group("Layout", args)
 end
 
+-- Rebuilt each time the screen is drawn, so it lists what is on the grid now.
+local function orderPage()
+  local args = {
+    about = option("description", "The rows and columns on the grid now. One that is dropped keeps its place."),
+  }
+  local function section(axis, title, back, forward, label)
+    args[axis .. "Header"] = option("header", title)
+    local keys = ns.Grid.model and ns.Grid.model[axis] or {}
+    for index, key in ipairs(keys) do
+      args[axis .. index] = option("description", label(key), { width = "normal", fontSize = "medium" })
+      args[axis .. index .. "up"] = option("execute", back, {
+        width = "half", disabled = index == 1, func = function() Options.move(axis, key, -1) end,
+      })
+      args[axis .. index .. "down"] = option("execute", forward, {
+        width = "half", disabled = index == #keys, func = function() Options.move(axis, key, 1) end,
+      })
+    end
+  end
+  section("rows", "Rows", "Up", "Down", function(key) return ns.Keys.buttonName(key, S().buttonNames) end)
+  section("cols", "Columns", "Left", "Right", function(key) return MODS[key] or key end)
+  args.reset = option("execute", "Reset order", { func = Options.resetOrder })
+  return group("Order", args)
+end
+
 local function isPositional(which, wanted)
   return which ~= wanted and which ~= "cell"
 end
@@ -388,7 +435,7 @@ function Options.table()
   return {
     type = "group", name = "ClickGrid", childGroups = "tab",
     args = {
-      general = generalPage(), layout = layoutPage(), text = textPage(), background = backgroundPage(),
+      general = generalPage(), layout = layoutPage(), order = orderPage(), text = textPage(), background = backgroundPage(),
       labels = labelPage(),
     },
   }

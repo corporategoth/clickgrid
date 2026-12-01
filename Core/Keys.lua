@@ -61,6 +61,56 @@ function Keys.colOrder(modsList)
   return out
 end
 
+-- The default order, rearranged as saved. A key that was never moved goes after its neighbor in the default order.
+function Keys.arrange(keys, saved, axis)
+  local rank = axis == "col" and function(key) return COL_RANK[key] end or rowRank
+  local defaults = (axis == "col" and Keys.colOrder or Keys.rowOrder)(keys)
+  local present, out, placed = {}, {}, {}
+  for _, key in ipairs(defaults) do present[key] = true end
+  for _, key in ipairs(saved or {}) do
+    if present[key] and not placed[key] then
+      out[#out + 1] = key
+      placed[key] = true
+    end
+  end
+  for _, key in ipairs(defaults) do
+    if not placed[key] then
+      local at, best = 1, nil
+      for index, other in ipairs(out) do
+        local r = rank(other)
+        if r < rank(key) and (not best or r > best) then at, best = index + 1, r end
+      end
+      table.insert(out, at, key)
+      placed[key] = true
+    end
+  end
+  return out
+end
+
+-- Swaps a key with the shown neighbor above or below. Returns the whole order to save, hidden keys included.
+function Keys.move(saved, visible, key, delta, axis)
+  local all, seen = {}, {}
+  for _, list in ipairs({ saved or {}, visible }) do
+    for _, k in ipairs(list) do
+      if not seen[k] then all[#all + 1], seen[k] = k, true end
+    end
+  end
+  local full = Keys.arrange(all, saved, axis)
+  local shown, onGrid = {}, {}
+  for _, k in ipairs(visible) do onGrid[k] = true end
+  for index, k in ipairs(full) do
+    if onGrid[k] then shown[#shown + 1] = index end
+  end
+  for position, index in ipairs(shown) do
+    local other = shown[position + delta]
+    if full[index] == key and other then
+      full[index], full[other] = full[other], full[index]
+      break
+    end
+  end
+  return full
+end
+
 local NAMES = { [1] = "Left", [2] = "Right", [3] = "Middle", WHEELUP = "Wheel Up", WHEELDOWN = "Wheel Down" }
 local RENAMABLE = { [4] = "Back", [5] = "Forward" }
 
