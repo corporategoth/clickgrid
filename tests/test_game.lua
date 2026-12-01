@@ -262,7 +262,7 @@ local function edges(w, mods, match)
         if o.parent == frame and o.point and o:IsVisible() and not o.isMeasure and match(o) then
           local x, y = o.point[4] - MARGIN, -o.point[5] - MARGIN
           if x >= cell.x and x < cell.x + cell.w and y >= cell.y and y < cell.y + cell.h then
-            out[#out + 1] = { left = x - cell.x, right = cell.x + cell.w - x - o.width }
+            out[#out + 1] = { left = x - cell.x, right = cell.x + cell.w - x - o.width, y = y, object = o }
           end
         end
       end
@@ -312,14 +312,34 @@ test("cell text can be right aligned or centered", function()
   end
 end)
 
-test("icons form a straight column under every alignment", function()
-  for _, align in ipairs({ "LEFT", "CENTER", "RIGHT" }) do
+test("left aligned, the icons form a straight column", function()
+  local w = mixed()
+  w.ns.settings().cellAlign, w.ns.settings().castDisplay = "LEFT", "both"
+  w.ns.Refresh(); w.flush()
+  local found = edges(w, "", isIcon)
+  h.eq({ #found, #values(found, "left") }, { 3, 1 })
+end)
+
+-- Each line is aligned by itself: its picture and name together, however long the others in the column are.
+test("centered and right aligned, every line with an icon moves by itself", function()
+  local function gaps(align)
     local w = mixed()
     w.ns.settings().cellAlign, w.ns.settings().castDisplay = align, "both"
     w.ns.Refresh(); w.flush()
-    local found = edges(w, "", isIcon)
-    h.eq({ align, #found, #values(found, "left") }, { align, 3, 1 })
+    local icons, names = edges(w, "", isIcon), edges(w, "", isText)
+    local function byRow(list)
+      table.sort(list, function(a, b) return a.y < b.y end)
+      return list
+    end
+    byRow(icons); byRow(names)
+    local out = {}
+    for i = 1, #icons do out[i] = { icons[i].left - 1, names[i].right } end
+    return out
   end
+  for _, line in ipairs(gaps("CENTER")) do
+    if math.abs(line[1] - line[2]) > 1 then error("not centered: " .. line[1] .. " / " .. line[2]) end
+  end
+  for _, line in ipairs(gaps("RIGHT")) do h.eq(line[2], 4) end
 end)
 
 test("debug reports the alignment and where each cast text is", function()
@@ -367,23 +387,22 @@ test("header pictures take the chosen colors, and cast icons stay untinted when 
   h.eq(next(s.headerIcons.row), nil)
 end)
 
--- Select has no picture. It must still start where the pictures in its column start.
-test("words in a column of icons line up with the icons under every alignment", function()
-  for _, align in ipairs({ "LEFT", "CENTER", "RIGHT" }) do
+-- Select has no picture. It is aligned like any other line.
+test("words in a column of icons follow the same alignment", function()
+  local function select(align)
     local w = Wow.new{ bindings = {
       fx.binding{ keybind = "ALT-BUTTON1", type = "UNIT_SELECT", frame = { "ANY", "ANY" }, uid = 1 },
       fx.binding{ keybind = "ALT-BUTTON3", spell = "A much longer spell name", global = true, uid = 2 } } }
     w.login()
     w.ns.settings().cellAlign, w.ns.settings().castDisplay = align, "both"
     w.ns.Refresh(); w.flush()
-    local icons, words = edges(w, "ALT", isIcon), edges(w, "ALT", isText)
-    local select
-    for _, o in ipairs(w.objects) do
-      if o.text == "Select" and o:IsVisible() and not o.isMeasure then select = o end
+    for _, e in ipairs(edges(w, "ALT", isText)) do
+      if e.object.text == "Select" then return e.left, e.right end
     end
-    h.eq({ align, #icons, #words }, { align, 1, 2 })
-    local column = w.ns.Grid.layout.cols.ALT
-    -- The icon sits inside its one pixel border.
-    h.eq({ align, select.point[4] - 6 - column.x }, { align, icons[1].left - 1 })
   end
+  h.eq((select("LEFT")), 4)
+  local left, right = select("CENTER")
+  if math.abs(left - right) > 1 then error("not centered: " .. left .. " / " .. right) end
+  h.eq(select("RIGHT") > 4, true)
+  h.eq(({ select("RIGHT") })[2], 4)
 end)

@@ -164,34 +164,8 @@ local function drawTexture(pool, create, x, y, width, height)
   return texture
 end
 
-local function hasIcon(segments)
-  for _, segment in ipairs(segments) do
-    if segment.icon then return true end
-  end
-  return false
-end
-
--- In a column with pictures, every line shares one block as wide as the widest of them, so pictures and words all
--- start on one straight edge. Every target cast counts, shown or not, so changing target moves nothing.
-local function iconBlocks(layout)
-  local widest, pictured = {}, {}
-  for slot, cell in pairs(layout.cells) do
-    local button, mods = slot:match("^([^|]+)|(.*)$")
-    button = tonumber(button) or button
-    for _, line in ipairs(cell.lines) do
-      local segments, width = compose(line.text, line.kind, button, mods, line.runs)
-      widest[mods] = math.max(widest[mods] or 0, width)
-      if hasIcon(segments) then pictured[mods] = true end
-    end
-  end
-  local blocks = {}
-  for mods in pairs(pictured) do blocks[mods] = widest[mods] end
-  return blocks
-end
-
-local function drawLine(line, cell, button, mods, blocks)
+local function drawLine(line, cell, button, mods)
   local segments, width, _, style = compose(line.text, line.kind, button, mods, line.runs)
-  local block = blocks[mods]
   local inner = math.max(cell.w - 2 * settings.layout.padding, 1)
   local scale = 1
   if width > inner then
@@ -203,11 +177,11 @@ local function drawLine(line, cell, button, mods, blocks)
     width = math.min(width, inner)
   end
 
-  local aligned = block and math.min(block, inner) or width
+  -- Each line is aligned by itself. Left aligned, that also puts the pictures in a straight column.
   local padding = settings.layout.padding
-  local x = cell.x + math.floor((cell.w - aligned) / 2)
+  local x = cell.x + math.floor((cell.w - width) / 2)
   if settings.cellAlign == "LEFT" then x = cell.x + padding
-  elseif settings.cellAlign == "RIGHT" then x = cell.x + cell.w - padding - aligned end
+  elseif settings.cellAlign == "RIGHT" then x = cell.x + cell.w - padding - width end
   local y = cell.y + line.y
   local drawn = {}
   for _, segment in ipairs(segments) do
@@ -585,11 +559,10 @@ function Grid.rebuild(model, newSettings)
 
     if settings.lines.enabled then drawRules(model, layout) end
 
-    local blocks = iconBlocks(layout)
     for slot, cell in pairs(layout.cells) do
       local button, mods = slot:match("^([^|]+)|(.*)$")
       button = tonumber(button) or button
-      for _, line in ipairs(cell.lines) do drawLine(line, cell, button, mods, blocks) end
+      for _, line in ipairs(cell.lines) do drawLine(line, cell, button, mods) end
     end
   end
 
