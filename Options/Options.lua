@@ -426,7 +426,7 @@ local function backgroundPage()
     return B().cells, ns.Keys.slot(selected.backButton, selected.backMods)
   end
   local function border() return S().border end
-  return group("Backgrounds and border", {
+  return group("Backgrounds and lines", {
     target = choice("Background of", { grid = "The whole grid", row = "A row", col = "A column", cell = "One cell" },
       function() return selected.back end, function(v) selected.back = v end),
     button = choice("Row", buttonValues, function() return toChoice(selected.backButton) end,
@@ -436,6 +436,14 @@ local function backgroundPage()
       { hidden = function() return isPositional(selected.back, "col") end }),
     color = color("Color", function() local t, k = slot(); return t[k] end, function(v) local t, k = slot(); t[k] = v end),
     clear = option("execute", "No background", { func = function() local t, k = slot(); t[k] = nil; changed() end }),
+    linesHeader = option("header", "Lines between cells"),
+    linesOn = toggle("Draw lines between cells", function() return S().lines.enabled end,
+      function(v) S().lines.enabled = v end),
+    linesColor = color("Line color", function() return S().lines.color end, function(v) S().lines.color = v end),
+    linesThickness = slider("Line thickness", 1, 8, 1, function() return S().lines.thickness end,
+      function(v) S().lines.thickness = v end),
+    linesHeaders = toggle("Box the headers too", function() return S().lines.headers end,
+      function(v) S().lines.headers = v end, { desc = "Off: the lines and the border surround only the cells." }),
     borderHeader = option("header", "Border"),
     enabled = toggle("Show a border", function() return border().enabled end, function(v) border().enabled = v end),
     texture = choice("Border style", function()

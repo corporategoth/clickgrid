@@ -68,6 +68,7 @@ function Object:GetTop() return 500 end
 function Object:GetEffectiveScale() return 1 end
 function Object:EnableMouse(v) self.mouse = v and true or false end
 function Object:SetTexture(t) self.texture = t end
+function Object:SetBackdrop(backdrop) self.backdrop = backdrop end
 function Object:SetVertexColor(r, g, b, a) self.vertex = { r, g, b, a } end
 function Object:SetColorTexture(r, g, b, a) self.colorTexture = { r, g, b, a } end
 function Object:SetDesaturated(v) self.desaturated = v and true or false end

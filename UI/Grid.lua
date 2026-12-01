@@ -384,6 +384,7 @@ local function create()
     place()
   end)
   frame:SetScript("OnUpdate", dragWidth)
+  Grid.border = CreateFrame("Frame", nil, frame, "BackdropTemplate")
   measureText = frame:CreateFontString(nil, "OVERLAY")
   measureText.isMeasure = true
   measureText:Hide()
@@ -405,7 +406,7 @@ function Grid.describe()
   return lines
 end
 
-Grid.placed = {}
+Grid.placed, Grid.rules = {}, {}
 
 function Grid.applyLock(locked)
   if not frame then return end
@@ -419,13 +420,58 @@ function Grid.applyLock(locked)
   end
 end
 
+-- The part of the grid that lines and the border surround: all of it, or only the cells.
+local function boxed(model, layout)
+  if settings.lines.headers then return 0, 0 end
+  return layout.cols[model.cols[1]].x, layout.rows[model.rows[1]].y
+end
+
+local function rule(x, y, width, height)
+  paint(settings.lines.color, x, y, width, height, 0)
+  Grid.rules[#Grid.rules + 1] = { x = x, y = y, w = width, h = height }
+end
+
+-- One line through the middle of every gap between neighbors, across the whole of the boxed part.
+local function drawRules(model, layout)
+  local left, top = boxed(model, layout)
+  local thickness, gap = settings.lines.thickness, settings.layout.gap
+  local function before(start) return math.floor(start - (gap + thickness) / 2) end
+  for index, mods in ipairs(model.cols) do
+    local x = layout.cols[mods].x
+    if index > 1 or x > left then rule(before(x), top, thickness, layout.height - top) end
+  end
+  for index, button in ipairs(model.rows) do
+    local y = layout.rows[button].y
+    if index > 1 or y > top then rule(left, before(y), layout.width - left, thickness) end
+  end
+end
+
+-- The border has its own frame, so it can surround only the cells.
+local function drawBorder(model, layout, empty)
+  local border = settings.border
+  if not Grid.border.SetBackdrop then return end
+  if not border.enabled or empty then
+    Grid.border:SetBackdrop(nil)
+    return
+  end
+  local left, top = boxed(model, layout)
+  Grid.border:ClearAllPoints()
+  Grid.border:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)
+  Grid.border:SetSize(layout.width - left + 2 * MARGIN, layout.height - top + 2 * MARGIN)
+  Grid.border:SetBackdrop({
+    edgeFile = media("border", border.texture) or "Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize = border.size,
+  })
+  Grid.border:SetBackdropBorderColor(unpack(border.color))
+end
+
 function Grid.rebuild(model, newSettings)
   settings = newSettings
   Grid.model = model
   if not frame then create() end
   releaseAll()
   casts, targeted = {}, {}
-  Grid.placed = {}
+  Grid.placed, Grid.rules = {}, {}
 
   local rowNames, colNames = {}, {}
   for _, button in ipairs(model.rows) do rowNames[button] = ns.Keys.buttonName(button, settings.buttonNames) end
@@ -479,6 +525,8 @@ function Grid.rebuild(model, newSettings)
       end
     end
 
+    if settings.lines.enabled then drawRules(model, layout) end
+
     local blocks = iconBlocks(layout)
     for slot, cell in pairs(layout.cells) do
       local button, mods = slot:match("^([^|]+)|(.*)$")
@@ -487,18 +535,7 @@ function Grid.rebuild(model, newSettings)
     end
   end
 
-  local border = settings.border
-  if frame.SetBackdrop then
-    if border.enabled and not empty then
-      frame:SetBackdrop({
-        edgeFile = media("border", border.texture) or "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = border.size,
-      })
-      frame:SetBackdropBorderColor(unpack(border.color))
-    else
-      frame:SetBackdrop(nil)
-    end
-  end
+  drawBorder(model, layout, empty)
 
   if not drag then place() end
   drawHandles(model, layout)

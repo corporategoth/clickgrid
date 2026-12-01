@@ -35,6 +35,7 @@ function Config.defaults()
     dimUnusable = { enabled = false, alpha = 0.4, cooldown = true, resource = true, range = true, conditions = true },
     buttonNames = {},
     order = { rows = {}, cols = {} },
+    lines = { enabled = false, color = { 1, 1, 1, 0.5 }, thickness = 1, headers = true },
     headerIcons = { row = {}, col = {}, rows = {}, cols = {} },
     dropEmpty = true, locked = false, shown = true,
     position = { point = "CENTER", x = 0, y = 0 },
