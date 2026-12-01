@@ -57,13 +57,15 @@ work while unlocked or always. With **Always**, a locked grid no longer lets mou
 | Names & labels | Names for rows and columns, and your own text for any line of any cell |
 
 Settings are shared or per character, and can be copied from another character. Typed labels are always per
-character. A label can be set to **Always show** (on a line that follows the target) and to **Ignore dimming**;
-otherwise a label that replaces a cast dims when that cast would.
+character and can be edited or deleted. A label can be set to **Always show** (whatever you target) and to
+**Ignore dimming**; otherwise a label that replaces a cast dims when that cast would.
 
 ## Reordering
 
-Use **Edit order on the grid** on the Layout tab, or `/clickgrid edit`. Drag the tab above a column or beside a row
-to where you want it, then click **Done**. Combat ends it. The Order buttons on the same tab move one step at a time.
+Check **Edit order on the grid** on the Layout tab, or type `/clickgrid edit`. Drag a row or column header to where
+you want it; hovering shows what you will move. Without headers on one side, drag a cell instead; without any, the
+direction you drag chooses the row or the column. Uncheck the box, or repeat the command, to finish. Combat ends it.
+The Order buttons on the same tab move one step at a time.
 
 ## Development
 

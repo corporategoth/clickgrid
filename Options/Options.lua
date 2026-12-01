@@ -39,9 +39,6 @@ end
 local function toChoice(button) return button == "WHEELUP" and 32 or button == "WHEELDOWN" and 33 or button end
 local function fromChoice(value) return value == 32 and "WHEELUP" or value == 33 and "WHEELDOWN" or value end
 
--- Only a line that follows the target can be left out, so only those offer "Always show".
-local PINNABLE = { friendDead = true, enemy = true, enemyDead = true }
-
 -- flags = { always = true?, noDim = true? }
 function Options.setOverride(button, mods, line, text, hidden, flags)
   local key = ns.Keys.slot(button, mods) .. "|" .. line
@@ -49,7 +46,7 @@ function Options.setOverride(button, mods, line, text, hidden, flags)
     ns.overrides()[key] = { hidden = true }
   elseif text and text ~= "" then
     ns.overrides()[key] = {
-      text = text, always = (flags and flags.always and PINNABLE[line]) and true or nil,
+      text = text, always = (flags and flags.always) and true or nil,
       noDim = (flags and flags.noDim) and true or nil,
     }
   else
@@ -534,18 +531,45 @@ local function linesPage()
   })
 end
 
+-- Empties the form, ending any edit.
+local function clearLabelForm()
+  selected.editing, selected.labelText, selected.labelAlways, selected.labelNoDim = nil, "", false, false
+end
+
+local function editLabel(key)
+  local button, mods, line = key:match("^([^|]+)|([^|]*)|(.+)$")
+  local override = ns.overrides()[key]
+  if not override then return end
+  selected.editing = key
+  selected.labelButton, selected.labelMods, selected.labelLine = tonumber(button) or button, mods, line
+  selected.labelText = override.text or ""
+  selected.labelAlways, selected.labelNoDim = override.always == true, override.noDim == true
+end
+
+local function deleteLabel(key)
+  if selected.editing == key then clearLabelForm() end
+  Options.removeOverride(key)
+end
+
+-- Sets the label in the form, or hides its line. A label being edited is moved if its place was changed.
+local function saveLabel(hidden)
+  if not hidden and selected.labelText == "" then return end
+  local key = ns.Keys.slot(selected.labelButton, selected.labelMods) .. "|" .. selected.labelLine
+  if selected.editing and selected.editing ~= key then ns.overrides()[selected.editing] = nil end
+  local button, mods, line = selected.labelButton, selected.labelMods, selected.labelLine
+  local text, flags = selected.labelText, { always = selected.labelAlways, noDim = selected.labelNoDim }
+  clearLabelForm()
+  Options.setOverride(button, mods, line, text, hidden, flags)
+end
+
 local function labelPage()
-  local function add(hidden)
-    if not hidden and selected.labelText == "" then return end
-    Options.setOverride(selected.labelButton, selected.labelMods, selected.labelLine,
-      selected.labelText, hidden, { always = selected.labelAlways, noDim = selected.labelNoDim })
-  end
   local args = {
     about = option("description",
-      "Your own text for one line of one cell. It is kept for this character until you remove it."),
+      "Your own text for one line of one cell. It is kept for this character until you delete it."),
     button = choice("Row", buttonValues, function() return toChoice(selected.labelButton) end,
       function(v) selected.labelButton = fromChoice(v) end),
-    mods = choice("Column", columnValues, function() return selected.labelMods end, function(v) selected.labelMods = v end),
+    mods = choice("Column", columnValues, function() return selected.labelMods end,
+      function(v) selected.labelMods = v end),
     line = choice("Line", LINES, function() return selected.labelLine end, function(v) selected.labelLine = v end,
       { sorting = LINE_ORDER }),
     text = option("input", "Text", {
@@ -553,16 +577,18 @@ local function labelPage()
       set = function(_, v) selected.labelText = v or "" end,
     }),
     always = toggle("Always show", function() return selected.labelAlways end,
-      function(v) selected.labelAlways = v end, {
-        desc = "Show the label whatever you have targeted, on a line of its own.",
-        hidden = function() return not PINNABLE[selected.labelLine] end,
-      }),
+      function(v) selected.labelAlways = v end,
+      { desc = "Show the label whatever you have targeted. Lines that follow the target get a line of their own." }),
     noDim = toggle("Ignore dimming", function() return selected.labelNoDim end,
       function(v) selected.labelNoDim = v end,
       { desc = "Off: a label that replaces a cast dims when that cast would." }),
-    add = option("execute", "Set label", { func = function() add(false) end }),
-    hide = option("execute", "Hide this line", { func = function() add(true) end }),
-    listHeader = option("header", "Your labels (click one to remove it)"),
+    add = option("execute", function() return selected.editing and "Save label" or "Set label" end,
+      { func = function() saveLabel(false) end }),
+    hide = option("execute", "Hide this line", { func = function() saveLabel(true) end }),
+    cancel = option("execute", "Cancel edit", {
+      func = clearLabelForm, hidden = function() return not selected.editing end,
+    }),
+    listHeader = option("header", "Your labels"),
   }
   -- Rebuilt each time the screen is drawn, so the list is current.
   local keys = {}
@@ -575,11 +601,13 @@ local function labelPage()
     if override.always then notes[#notes + 1] = "always shown" end
     if override.noDim then notes[#notes + 1] = "no dimming" end
     local note = #notes > 0 and (" (" .. table.concat(notes, ", ") .. ")") or ""
-    args["label" .. index] = option("execute", string.format("%s %s, %s: %s%s",
+    args["label" .. index] = option("description", string.format("%s %s, %s: %s%s",
       columnName(mods), ns.Keys.buttonName(tonumber(button) or button, S().buttonNames), LINES[line] or line,
-      override.hidden and "(hidden)" or override.text, note), {
-      width = "full", func = function() Options.removeOverride(key) end,
-    })
+      override.hidden and "(hidden)" or override.text, note), { width = "relative", relWidth = 0.5 })
+    args["label" .. index .. "edit"] = option("execute", "Edit",
+      { width = "relative", relWidth = 0.24, func = function() editLabel(key) end })
+    args["label" .. index .. "delete"] = option("execute", "Delete",
+      { width = "relative", relWidth = 0.24, func = function() deleteLabel(key) end })
   end
   return box("My labels", args)
 end

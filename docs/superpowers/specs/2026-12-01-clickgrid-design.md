@@ -382,15 +382,20 @@ Approved 2026-12-01.
 
 ## Dragging to reorder
 
-Approved 2026-12-01.
+Approved 2026-12-01, revised the same day after play-testing: no extra tabs or buttons, and a check box.
 
-- Started by **Edit order on the grid** (Order section) or `/clickgrid edit`; ended by a **Done** button beside
-  the grid, or the command again. Starting it closes ClickGrid's own settings window.
-- A labeled tab appears above each column and left of each row, whatever the header setting. The grid does not
-  resize. The gear and the width handles are put away.
-- Dragging a tab sideways (column) or up and down (row) highlights what is moving and shows a line where it
-  will land. Releasing drops it and saves at once. Hidden rows and columns keep their places.
-- Moving the whole grid is paused. It works while locked and leaves the lock setting alone.
+- Turned on and off by the **Edit order on the grid** check box (Order section) or `/clickgrid edit`. The
+  settings window stays open.
+- Nothing is added to the grid and nothing moves or resizes. The headers themselves are dragged, and carry a
+  faint tint while they can be **(my call)**.
+- Hovering a row or column header highlights that whole row or column. Hovering the corner, gear included,
+  highlights the row headers and the column headers **(my call on what "both" means)**.
+- Where one side has no headers, a cell stands in for it. With neither, the direction of the drag chooses the
+  row or the column **(my call)**.
+- While dragging, what is moving stays highlighted and a line shows where it will land. Releasing drops it and
+  saves at once. Hidden rows and columns keep their places.
+- Moving the whole grid and the width handles are paused. It works while locked and leaves the lock setting
+  alone.
 - Entering combat ends it, and it cannot start in combat. A drag in progress is dropped; earlier moves stay. A
   redraw (a binding changed) also drops a drag in progress.
 - The **Up/Down/Left/Right** buttons and **Reset order** stay.
@@ -403,10 +408,11 @@ Names are settings, so they are shared or per character.
 
 ## Label options
 
-Approved 2026-12-01. Each typed label has two choices, both off:
+Approved 2026-12-01. Each listed label can be edited (changing its place moves it) or deleted. Each has two
+choices, both off, and both are always offered:
 
-- **Always show**, offered for the three target lines: the label shows whatever is targeted, on a line of its own
-  in the middle so it cannot overlap the casts that follow the target.
+- **Always show**: the label shows whatever is targeted. On the three target lines that means a line of its own
+  in the middle, so it cannot overlap the casts that follow the target. Other lines always show anyway.
 - **Ignore dimming**. Without it, a label that replaces a cast dims when that cast would, unlearned included
   (this replaces "labels are never dimmed"). A label on a line where nothing was read has nothing to check and
   stays bright.
