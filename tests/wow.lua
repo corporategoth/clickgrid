@@ -25,10 +25,23 @@ string.split = string.split or function(separator, text)
 end
 
 local Object = {}
+
+-- Client methods the fake accepts and ignores. A call to anything else fails, as a misspelled or missing method would
+-- in the game. Add a name here only after checking that the client has it.
+for name in ([[ClearFocus ClearText Disable Enable EnableMouseWheel GetTexture HighlightText IsOwned RegisterForDrag
+  SetAllPoints SetAutoFocus SetBackdropBorderColor SetBackdropColor SetBlendMode SetClampedToScreen
+  SetClampRectInsets SetCursorPosition SetDisabledFontObject SetDrawLayer SetFixedFrameLevel SetFixedFrameStrata
+  SetFocus SetFontObject SetFontString SetFrameStrata SetHighlightFontObject SetHighlightTexture SetHitRectInsets
+  SetJustifyV SetMaxLetters SetMinMaxValues SetMinResize SetMovable SetMultiLine SetNormalFontObject SetNormalTexture
+  SetOrientation SetOwner SetParent SetPushedTexture SetResizable SetResizeBounds SetScrollChild SetShadowColor
+  SetShadowOffset SetTexCoord SetTextInsets SetThumbTexture SetToplevel SetValue SetValueStep SetWordWrap StartMoving
+  StartSizing StopMovingOrSizing]]):gmatch("%S+") do
+  Object[name] = function() end
+end
+
 Object.__index = function(self, key)
   local method = Object[key]
   if method then return method end
-  if type(key) == "string" and key:match("^[A-Z]") then return function() end end
   return nil
 end
 
@@ -43,7 +56,11 @@ function Object:CreateTexture() return new(self.world, "texture", self) end
 function Object:SetScript(name, fn) self.scripts[name] = fn end
 function Object:GetScript(name) return self.scripts[name] end
 function Object:RegisterEvent(event) self.events[event] = true end
-function Object:RegisterUnitEvent(event) self.events[event] = true end
+function Object:RegisterUnitEvent(event, ...)
+  local wanted = {}
+  for i = 1, select("#", ...) do wanted[select(i, ...)] = true end
+  self.events[event] = wanted
+end
 function Object:UnregisterEvent(event) self.events[event] = nil end
 function Object:UnregisterAllEvents() self.events = {} end
 function Object:Show() self.shown = true end
@@ -104,6 +121,7 @@ function Wow.new(opts)
     objects = {}, setPoints = 0, timers = {}, tickers = {}, printed = {}, hooks = {},
     bindings = opts.bindings or {}, units = {}, secret = {}, spells = {}, unknown = {},
     cooldowns = {}, outOfRange = {}, noPower = {}, items = {}, inCombat = false,
+    equipped = {}, petSpells = {}, itemRangeChecks = 0,
   }
   local env = setmetatable({}, { __index = _G })
   world.env = env
@@ -114,7 +132,9 @@ function Wow.new(opts)
     return xpcall(function() return fn(unpack(args, 1, count)) end, handler)
   end
 
+  world.templates = {}
   env.CreateFrame = function(kind, name, parent, template)
+    world.templates[#world.templates + 1] = { kind = kind, name = name, template = template }
     local o = new(world, kind, parent)
     o.name = name
     -- As in the game, a child frame starts one level above its parent and so draws over it.
@@ -182,7 +202,8 @@ function Wow.new(opts)
   env.UnitIsVisible = function(u) return world.units[u] ~= nil end
   env.UnitAffectingCombat = function() return world.inCombat end
   env.InCombatLockdown = function() return world.inCombat end
-  env.GetShapeshiftForm = function() return 0 end
+  env.GetShapeshiftForm = function() return world.form or 0 end
+  env.GetInventoryItemID = function(_, slot) return world.equipped[slot] end
   env.Enum = { SpellBookSpellBank = { Player = 0, Pet = 1 } }
   local function spellName(id)
     if type(id) == "string" then return id end
@@ -202,12 +223,21 @@ function Wow.new(opts)
     IsSpellUsable = function(id) if world.noPower[id] then return false, true end return true, false end,
     IsSpellInRange = function(id) if world.outOfRange[id] then return false end return true end,
   }
-  env.C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and not world.unknown[id] end }
+  env.C_SpellBook = {
+    IsSpellKnown = function(id, bank)
+      if bank == 1 then return world.petSpells[id] == true end
+      return not world.unknown[id]
+    end,
+  }
   env.C_Item = {
     GetItemInfo = function(v) return tostring(v), nil, nil, nil, nil, nil, nil, nil, nil, 7 end,
     GetItemInfoInstant = function(v) if type(v) == "number" or world.items[v] then return 123 end return nil end,
     RequestLoadItemDataByID = function() end,
-    IsUsableItem = function() return true, false end,
+    IsUsableItem = function(v) if world.noPower[v] then return false, true end return true, false end,
+    IsItemInRange = function(v)
+      world.itemRangeChecks = world.itemRangeChecks + 1
+      return not world.outOfRange[v]
+    end,
   }
 
   function world.load()
@@ -226,7 +256,9 @@ function Wow.new(opts)
 
   function world.fire(event, ...)
     for _, o in ipairs(world.objects) do
-      if o.events[event] and o.scripts.OnEvent then o.scripts.OnEvent(o, event, ...) end
+      local wanted = o.events[event]
+      -- A unit event reaches only a frame that asked for that unit.
+      if wanted and (wanted == true or wanted[(...)]) and o.scripts.OnEvent then o.scripts.OnEvent(o, event, ...) end
     end
   end
 

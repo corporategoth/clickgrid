@@ -49,12 +49,13 @@ class Plan(unittest.TestCase):
         for flag in ('-p 0', '-a 0', '-w 0'):
             self.assertIn(flag, result['packager'])
 
-    def test_a_beta_skips_wowinterface(self):
+    def test_wowinterface_is_never_asked_of_the_packager(self):
         env = {'CF_API_KEY': 'x', 'WAGO_API_TOKEN': 'x', 'WOWI_API_TOKEN': 'x'}
         result = release_plan.plan('1.0.0-beta.1', env, ALL)
         self.assertEqual((result['type'], result['prerelease'], result['sites']),
                          ('beta', 'true', ['curseforge', 'wago']))
-        self.assertEqual(release_plan.plan('1.0.0', env, ALL)['sites'], ['curseforge', 'wago', 'wowinterface'])
+        self.assertEqual(release_plan.plan('1.0.0', env, ALL)['sites'], ['curseforge', 'wago'])
+        self.assertIn('-w 0', release_plan.plan('1.0.0', env, ALL)['packager'])
 
     def test_a_project_without_its_credential_fails(self):
         result = release_plan.plan('1.0.0', {}, {'curseforge': '1'})

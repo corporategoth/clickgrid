@@ -36,6 +36,7 @@
     "Libs/AceGUI-3.0/widgets/AceGUIWidget-Slider.lua": "d4aab13b831961cbef9c0639ba2f08c0d7ac1baae7e2d4de7621cea61850de37",
     "Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua": "e37ca6e5cd4e39c69d600468c8fe2a425b8a4d50023d9903fa3dc7aeeae1561f",
     "Libs/CallbackHandler-1.0/CallbackHandler-1.0.xml": "893bd83f5eb818a93a5c8bec4ed37edf2493a9fa655acbcb0cdde02bea5448e5",
+    "Libs/LibSharedMedia-3.0/LICENSE.txt": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
     "Libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua": "de567713b53a66771f3237903aab1e720297e979c3edd127647b283dbf99bbf7",
     "Libs/LibSharedMedia-3.0/lib.xml": "b4de98e3097db71406927fe7dcca508911bfd6e871b1bb744049fb4201f983cf",
     "Libs/LibStub/LibStub.lua": "26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d"

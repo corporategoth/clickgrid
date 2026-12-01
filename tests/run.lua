@@ -15,8 +15,14 @@ function test(name, fn)
   end
 end
 
+-- A test file must not end the run early: that would hide an earlier failure behind a successful exit.
+local exit = os.exit
+os.exit = function() error("a test called os.exit") end
+
+local files = 0
 local list = io.popen("ls tests/test_*.lua")
 for file in list:lines() do
+  files = files + 1
   current = file
   local ok, err = pcall(dofile, file)
   if not ok then
@@ -26,4 +32,5 @@ for file in list:lines() do
 end
 list:close()
 print(string.format("%d passed, %d failed", passed, failed))
-os.exit(failed == 0 and 0 or 1)
+if files == 0 or passed == 0 then print("no tests ran") end
+exit((failed == 0 and files > 0 and passed > 0) and 0 or 1)

@@ -45,8 +45,9 @@ end)
 
 test("a secret unit value blanks the target line", function()
   local w = started()
-  w.units.target = { attackable = "SECRET" }
-  w.secret.SECRET = true
+  -- A hidden value looks like any other: only issecretvalue tells them apart.
+  w.units.target = { attackable = true }
+  w.secret[true] = true
   w.fire("PLAYER_TARGET_CHANGED"); w.flush()
   h.eq({ shown(w, "Redemption"), shown(w, "Holy Strike"), shown(w, "Cannibalize") }, { false, false, false })
   h.eq(shown(w, "Flash of Light"), true)

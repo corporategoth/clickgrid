@@ -4,11 +4,15 @@ The version is the **tag name**; nothing in the repository is edited to bump it 
 
 ## Tag names
 
-| Tag | Type | CurseForge | Wago | WoWInterface | Forge releases |
-| --- | --- | --- | --- | --- | --- |
-| `1.0.0` | release | release | stable | uploaded | full release |
-| `1.0.0-beta.1` | beta | beta | beta | not uploaded | prerelease |
-| `1.0.0-alpha.1` | alpha | alpha | alpha | not uploaded | prerelease |
+| Tag | Type | CurseForge | Wago | Forge releases |
+| --- | --- | --- | --- | --- |
+| `1.0.0` | release | release | stable | full release |
+| `1.0.0-beta.1` | beta | beta | beta | prerelease |
+| `1.0.0-alpha.1` | alpha | alpha | alpha | prerelease |
+
+**WoWInterface is uploaded by hand.** The packager has no WoWInterface game version for Forever, so for a
+Forever-only addon it fails there after the other uploads are done; the release plan never asks it to. If the site
+accepts the addon, upload the zip from the GitHub release. It has no beta channel, so upload stable releases only.
 
 The word `alpha` anywhere in a tag makes an alpha, else `beta` makes a beta, else it is a **release**. So `1.0.0-rc.1`
 reaches every stable user. A tag must start with a digit (optionally after `v`).
@@ -18,11 +22,12 @@ reaches every stable user. A tag must start with a digit (optionally after `v`).
 1. **GitHub mirror.** Gitea is the source of truth. A push mirror on the Gitea repository sends commits and tags to
    the GitHub repository, and a Gitea `release` webhook to the release-sync service keeps release pages in step, as
    for Rotation Master. Check that the token each of them uses may write the new GitHub repository.
-2. **Addon sites.** Create a project on each site, then put its ID in `ClickGrid.toc`:
-   `## X-Curse-Project-ID:`, `## X-Wago-ID:`, `## X-WoWI-ID:`. A site is used only once its ID is there.
-3. **GitHub secrets** (Settings > Secrets and variables > Actions): `CF_API_KEY`, `WAGO_API_TOKEN`,
-   `WOWI_API_TOKEN`. A site with an ID but no secret stops the release before anything is uploaded.
-4. Optional GitHub variables: `WOWI_UPLOAD_BETA=true`, `BETA_GUIDE_URL`.
+2. **Addon sites.** Create a project on each site, then put the CurseForge and Wago IDs in `ClickGrid.toc`:
+   `## X-Curse-Project-ID:` and `## X-Wago-ID:`. A site is used only once its ID is there. On sites that ask for a
+   license, choose a custom license, not plain MIT.
+3. **GitHub secrets** (Settings > Secrets and variables > Actions): `CF_API_KEY` and `WAGO_API_TOKEN`. A site with
+   an ID but no secret stops the release before anything is uploaded.
+4. Optional GitHub variable: `BETA_GUIDE_URL`.
 
 Gitea needs only its built-in release token, or `RELEASE_TOKEN` if that token cannot write releases.
 GitHub Actions is the only publisher to the addon sites.

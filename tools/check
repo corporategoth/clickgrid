@@ -4,6 +4,7 @@
 """Every check the repository has, in the order that fails fastest. Check-only: nothing is rewritten.
 
   python3 tools/check --static    syntax, hygiene, notices, vendored libraries, generated art, static analysis
+  python3 tools/check --commit    the above and the tests on LuaJIT: what the commit hook runs
   python3 tools/check             the above, the tests on Lua 5.1 and LuaJIT, the tool tests and the package check
 """
 import argparse
@@ -50,12 +51,16 @@ def art():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--static', action='store_true')
+    parser.add_argument('--commit', action='store_true')
     parser.add_argument('--art', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.art:
         return art()
     failed = []
-    for name, command in STATIC if args.static else FULL:
+    chosen = STATIC if args.static else FULL
+    if args.commit:
+        chosen = STATIC + [('tests, LuaJIT', ['luajit', 'tests/run.lua'])]
+    for name, command in chosen:
         done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         print(f'{"ok  " if done.returncode == 0 else "FAIL"} {name}')
         if done.returncode:

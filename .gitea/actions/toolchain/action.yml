@@ -38,5 +38,5 @@ runs:
       run: |
         set -euo pipefail
         python3 -m venv .venv-ci
-        .venv-ci/bin/pip install --quiet --disable-pip-version-check pre-commit==4.0.1 PyYAML
+        .venv-ci/bin/pip install --quiet --disable-pip-version-check pre-commit==4.0.1 PyYAML==6.0.2
         echo "${GITHUB_WORKSPACE}/.venv-ci/bin" >> "${GITHUB_PATH}"

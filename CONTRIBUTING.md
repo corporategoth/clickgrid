@@ -14,7 +14,7 @@ downloads the pinned WoW static checker and verifies its checksum. Then install 
 python3 tools/install_hooks.py --install
 ```
 
-It runs `tools/check --static` before each commit and keeps whatever hook was there. `.pre-commit-config.yaml`
+It runs `tools/check --commit` (the static checks and the tests) before each commit and keeps whatever hook was there. `.pre-commit-config.yaml`
 describes the same gates for `pre-commit run`.
 
 ## Working

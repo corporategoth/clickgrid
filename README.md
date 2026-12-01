@@ -83,4 +83,4 @@ python3 tools/check
 
 ClickGrid is under the MIT + Attribution license in `LICENSE`, copyright Preston A. Elder. `Core/Castable.lua`, `UI/Game.lua` and `UI/Castable.lua` adapt
 Rotation Master code (MIT + Attribution). `Libs/` holds Ace3 (see `Libs/Ace3-LICENSE.txt`) and LibSharedMedia-3.0
-(LGPL 2.1, stated in its file header).
+(LGPL 2.1, whose text is beside it).

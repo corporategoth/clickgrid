@@ -15,7 +15,8 @@ exclude: '^(Libs/|tools/vendor/|Media/.*\.tga$)'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    # Pinned by commit: a tag can be moved. This is v4.6.0.
+    rev: 2c9f875913ee60ca25ce70243dc24d5b6415598c
     hooks:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
@@ -59,7 +60,7 @@ repos:
 
       - id: workflow-lint
         name: Workflow files are well formed
-        entry: python3 tools/lint_workflows.py
+        entry: python3 tools/lint_workflows.py --require-yaml
         language: system
         pass_filenames: false
         files: '^\.(gitea|github)/'

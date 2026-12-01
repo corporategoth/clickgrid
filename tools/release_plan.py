@@ -3,7 +3,7 @@
 
 """Decide what a release of a tag does, and say it before anything is uploaded.
 
-  python3 tools/release_plan.py --tag 1.0.0-beta.1 [--dry-run] [--wowi-beta] [--allow-missing-tokens]
+  python3 tools/release_plan.py --tag 1.0.0-beta.1 [--dry-run] [--allow-missing-tokens]
 
 Reads which credentials are present in the environment (CF_API_KEY, WOWI_API_TOKEN, WAGO_API_TOKEN: only whether
 each is non-empty; values are never read into output) and which project IDs ClickGrid.toc names. Prints key=value
@@ -17,8 +17,7 @@ lines for the workflow:
 Rules:
   - a site receives files only once its project ID is in ClickGrid.toc; until then it is skipped and said so;
   - every tag goes to CurseForge and Wago, as release, beta or alpha files (the packager reads the tag);
-  - WoWInterface has no beta channel: a beta or alpha tag is not uploaded there unless --wowi-beta
-    (repository variable WOWI_UPLOAD_BETA=true), because it would become the current download for everyone;
+  - WoWInterface is never uploaded to by the packager: it has no game version there for a Forever-only addon;
   - a site that has a project ID and should receive the file but has no credential fails the plan, so a release
     never silently skips a site; --allow-missing-tokens turns that into a warning;
   - --dry-run builds the package and uploads nothing (the packager's -d).
@@ -49,18 +48,19 @@ def project_ids(toc_text):
     return {site: fields[field] for site, _, _, field in SITES if fields.get(field)}
 
 
-def plan(tag, environ, projects, dry_run=False, wowi_beta=False, allow_missing=False):
+def plan(tag, environ, projects, dry_run=False, allow_missing=False):
     kind = release_type(tag)
-    wanted = {'curseforge': True, 'wago': True, 'wowinterface': kind == 'release' or wowi_beta}
     sites, flags, problems, notes = [], ['-d'] if dry_run else [], [], []
     for site, variable, skip_flag, field in SITES:
-        if site not in projects:
+        if site == 'wowinterface':
+            # The packager has no WoWInterface game version for Forever: with only that one it fails, after the
+            # other uploads are done.
+            flags.append(skip_flag)
+            notes.append('wowinterface: not uploaded; the packager cannot upload a Forever-only addon there '
+                         '(upload the release zip by hand)')
+        elif site not in projects:
             flags.append(skip_flag)
             notes.append(f'{site}: not uploaded, ClickGrid.toc has no {field} yet')
-        elif not wanted[site]:
-            flags.append(skip_flag)
-            notes.append(f'{site}: not uploaded for a {kind} tag (no beta channel there; set WOWI_UPLOAD_BETA=true '
-                         'to upload anyway)')
         elif dry_run:
             sites.append(site)
             notes.append(f'{site}: would be uploaded (dry run)')
@@ -80,11 +80,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--tag', required=True)
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--wowi-beta', action='store_true', help='Upload beta and alpha tags to WoWInterface too.')
     parser.add_argument('--allow-missing-tokens', action='store_true')
     args = parser.parse_args(argv)
     projects = project_ids((ROOT / 'ClickGrid.toc').read_text(encoding='utf-8'))
-    result = plan(args.tag, os.environ, projects, args.dry_run, args.wowi_beta, args.allow_missing_tokens)
+    result = plan(args.tag, os.environ, projects, args.dry_run, args.allow_missing_tokens)
     for note in result['notes']:
         print(f'# {note}', file=sys.stderr)
     for problem in result['problems']:

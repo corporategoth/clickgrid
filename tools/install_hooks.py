@@ -18,7 +18,7 @@ MARKER = b'# ClickGrid offline guard v1 (managed by tools/install_hooks.py)\n'
 GUARD = MARKER + b'''(
     clickgrid_hook_root=$(git rev-parse --show-toplevel) || exit 1
     if [ -f "$clickgrid_hook_root/tools/check" ]; then
-        python3 "$clickgrid_hook_root/tools/check" --static
+        python3 "$clickgrid_hook_root/tools/check" --commit
     fi
 ) || exit "$?"
 '''

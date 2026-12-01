@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = 'ClickGrid'
 INTERFACE = '16001'
 TEXT = ('.lua', '.toc', '.xml', '.md', '.txt')
-REQUIRED = ('ClickGrid.toc', 'embeds.xml', 'LICENSE', 'Libs/Ace3-LICENSE.txt')
+REQUIRED = ('ClickGrid.toc', 'embeds.xml', 'LICENSE', 'Libs/Ace3-LICENSE.txt',
+            'Libs/LibSharedMedia-3.0/LICENSE.txt')
 # What the game loads, plus the licences. Anything else in a package is a mistake.
 ALLOWED = (re.compile(r'^(ClickGrid\.toc|embeds\.xml|LICENSE|CHANGELOG\.md|ClickGrid\.lua)$'),
            re.compile(r'^(Core|Sources|UI|Options)/[\w.-]+\.lua$'),
@@ -135,11 +136,9 @@ def verify(entries):
             problems.append(f'ClickGrid.toc: no line "{field}"')
     if '@project-' in toc:
         problems.append('ClickGrid.toc: an @project-...@ keyword was not replaced')
-    # Pictures the code asks for by name.
-    icons = files.get('UI/Icons.lua', b'').decode('utf-8', 'replace')
-    if icons:
-        problems += [f'Media/Headers/{n}: missing' for n in ('gear.tga', 'keycap-fill.tga', 'mouse-left-hot.tga')
-                     if f'Media/Headers/{n}' not in files]
+    # Every picture the repository has: the code builds their names, so none can be spared.
+    pictures = git(ROOT, 'ls-files', '-z', 'Media').split('\0')
+    problems += [f'{n}: missing' for n in pictures if n.endswith('.tga') and n not in files]
     return sorted(problems)
 
 
