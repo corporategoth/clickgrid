@@ -1,6 +1,6 @@
 # ClickGrid design
 
-Status: draft, waiting for approval. "ClickGrid" is a working name.
+Status: approved 2026-12-01. "ClickGrid" is a working name.
 
 Marks: **(my call)** is a decision made by the author of this document that has not been discussed.
 Everything else was asked for or agreed.
@@ -59,6 +59,15 @@ any further work.
 3. **Standalone addon.** Does everything directly; the cost is building the settings screen.
 
 **Picked: 3.** It is the only one that covers the sizing, styling and settings requirements cleanly.
+
+## Unlearned spells
+
+**Spells the character has not learned are hidden** (agreed). Clicked can list such a binding as active.
+A hidden spell reserves no space, so a row or column with nothing else is dropped until the spell is
+learned. Rebuild when the known spells change. The same applies to each cast inside a macro
+**(my call)**. Overrides are never hidden by this rule. Clicked uses `IsSpellKnown(id, false)` in
+`Addon:IsBindingValidForCurrentState`; check in game that it handles spell ranks and pet spells
+correctly before relying on it. Items are always shown **(my call)**.
 
 ## Reading Clicked
 
