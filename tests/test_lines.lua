@@ -92,3 +92,11 @@ test("line settings can be changed", function()
   local lines = w.ns.settings().lines
   h.eq({ lines.enabled, lines.headers, lines.thickness, lines.color }, { true, false, 3, { 1, 0, 0, 1 } })
 end)
+
+-- Child frames draw over their parent's text and icons unless they share its level.
+test("the border stays behind the cell contents", function()
+  local w, s = started()
+  s.border.enabled = true
+  redraw(w)
+  h.eq(w.ns.Grid.border:GetFrameLevel(), w.ns.Grid.frame:GetFrameLevel())
+end)

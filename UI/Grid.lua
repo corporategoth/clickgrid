@@ -439,6 +439,8 @@ local function create()
   end)
   Grid.gear = createGear()
   Grid.border = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+  -- On the grid's own level, so its edges stay under the icons and text.
+  Grid.border:SetFrameLevel(frame:GetFrameLevel())
   measureText = frame:CreateFontString(nil, "OVERLAY")
   measureText.isMeasure = true
   measureText:Hide()

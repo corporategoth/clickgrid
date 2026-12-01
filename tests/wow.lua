@@ -44,7 +44,8 @@ function Object:GetText() return self.text end
 function Object:SetFont(path, size, flags) self.font, self.fontSize, self.flags = path, size, flags; return true end
 function Object:GetFont() return self.font, self.fontSize, self.flags end
 function Object:GetName() return self.name end
-function Object:GetFrameLevel() return 1 end
+function Object:SetFrameLevel(level) self.level = level end
+function Object:GetFrameLevel() return self.level or 1 end
 function Object:GetChildren() end
 function Object:CreateAnimationGroup() return new(self.world, "animation", self) end
 function Object:GetFontString() self.fontString = self.fontString or new(self.world, "fontstring", self); return self.fontString end
@@ -90,6 +91,8 @@ function Wow.new(opts)
   env.CreateFrame = function(kind, name, parent, template)
     local o = new(world, kind, parent)
     o.name = name
+    -- As in the game, a child frame starts one level above its parent and so draws over it.
+    if parent and parent.GetFrameLevel then o.level = parent:GetFrameLevel() + 1 end
     if name then env[name] = o end
     -- The dropdown template creates named children that Ace3 looks up.
     if name and template == "UIDropDownMenuTemplate" then

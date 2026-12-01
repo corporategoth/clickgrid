@@ -82,7 +82,7 @@ end
 -- axis is "rows" or "cols"; delta -1 moves up (or left), 1 down (or right).
 function Options.move(axis, key, delta)
   local visible = ns.Grid.model and ns.Grid.model[axis] or {}
-  S().order[axis] = ns.Keys.move(S().order[axis], visible, key, delta, axis == "cols" and "col" or nil)
+  S().order[axis] = ns.Keys.move(S().order[axis], visible, key, delta)
   -- The page is redrawn before the grid is, so the model is brought up to date here.
   local onGrid, shown = {}, {}
   for _, k in ipairs(visible) do onGrid[k] = true end
@@ -339,12 +339,16 @@ local function orderPage()
     args[axis .. "Header"] = option("header", title)
     local keys = ns.Grid.model and ns.Grid.model[axis] or {}
     for index, key in ipairs(keys) do
-      args[axis .. index] = option("description", label(key), { width = "normal", fontSize = "medium" })
+      -- Shares of the line that leave no room for the next entry, so each one starts a line of its own.
+      args[axis .. index] = option("description", label(key),
+        { width = "relative", relWidth = 0.5, fontSize = "medium" })
       args[axis .. index .. "up"] = option("execute", back, {
-        width = "half", disabled = index == 1, func = function() Options.move(axis, key, -1) end,
+        width = "relative", relWidth = 0.24, disabled = index == 1,
+        func = function() Options.move(axis, key, -1) end,
       })
       args[axis .. index .. "down"] = option("execute", forward, {
-        width = "half", disabled = index == #keys, func = function() Options.move(axis, key, 1) end,
+        width = "relative", relWidth = 0.24, disabled = index == #keys,
+        func = function() Options.move(axis, key, 1) end,
       })
     end
   end
@@ -402,8 +406,9 @@ local function iconPage()
     if t.type == "col" then return S().headerIcons.col[part] or ns.Style.ICON_COLORS[part] end
     return ns.Style.ICON_COLORS[part]
   end
-  local function part(name, key)
-    return color(name, function() return effective(key) end, function(v) Options.setIconColor(target(), key, v) end)
+  local function part(name, key, extra)
+    return color(name, function() return effective(key) end, function(v) Options.setIconColor(target(), key, v) end,
+                 extra)
   end
   return group("Header icons", {
     about = option("description", "Colors and opacity of the header pictures, used when headers are shown as icons. "
@@ -419,7 +424,9 @@ local function iconPage()
       { hidden = function() return selected.icon ~= "col" end }),
     line = part("Outline", "line"),
     fill = part("Fill", "fill"),
-    hot = part("Highlighted button", "hot"),
+    -- Only the mouse pictures have a highlight; key caps do not.
+    hot = part("Highlighted button", "hot",
+      { hidden = function() return selected.icon == "cols" or selected.icon == "col" end }),
     reset = option("execute", "Reset these colors", { func = function() Options.resetIconColors(target()) end }),
   })
 end

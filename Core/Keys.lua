@@ -87,25 +87,40 @@ function Keys.arrange(keys, saved, axis)
   return out
 end
 
--- Swaps a key with the shown neighbor above or below. Returns the whole order to save, hidden keys included.
-function Keys.move(saved, visible, key, delta, axis)
-  local all, seen = {}, {}
-  for _, list in ipairs({ saved or {}, visible }) do
-    for _, k in ipairs(list) do
-      if not seen[k] then all[#all + 1], seen[k] = k, true end
+-- Swaps a key with the neighbor above or below it in `visible`, the order on screen. Returns the order to save:
+-- the saved one, keys that are gone staying where they are, with the shown keys filling their places in the new order.
+function Keys.move(saved, visible, key, delta)
+  local full, known = {}, {}
+  for _, k in ipairs(saved or {}) do
+    if not known[k] then full[#full + 1], known[k] = k, true end
+  end
+  -- A shown key that was never saved goes in after the one shown before it.
+  local at = 0
+  for _, k in ipairs(visible) do
+    if known[k] then
+      for index, other in ipairs(full) do
+        if other == k then at = index end
+      end
+    else
+      at = at + 1
+      table.insert(full, at, k)
+      known[k] = true
     end
   end
-  local full = Keys.arrange(all, saved, axis)
+
   local shown, onGrid = {}, {}
-  for _, k in ipairs(visible) do onGrid[k] = true end
-  for index, k in ipairs(full) do
-    if onGrid[k] then shown[#shown + 1] = index end
-  end
-  for position, index in ipairs(shown) do
-    local other = shown[position + delta]
-    if full[index] == key and other then
-      full[index], full[other] = full[other], full[index]
+  for i, k in ipairs(visible) do shown[i], onGrid[k] = k, true end
+  for index, k in ipairs(shown) do
+    if k == key and shown[index + delta] then
+      shown[index], shown[index + delta] = shown[index + delta], k
       break
+    end
+  end
+  local next = 0
+  for index, k in ipairs(full) do
+    if onGrid[k] then
+      next = next + 1
+      full[index] = shown[next]
     end
   end
   return full

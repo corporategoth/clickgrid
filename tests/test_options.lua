@@ -136,3 +136,13 @@ test("the font list and the chosen font are shown in their own typeface", functi
   box:SetValue("inherit")
   h.eq(box.text.font ~= "Interface\\Fonts\\test.ttf", true)
 end)
+
+test("the highlight color is offered only for pictures that have a highlight", function()
+  local _, O = started()
+  local args = O.table().args.icons.args
+  for _, case in ipairs({ { "rows", false }, { "row", false }, { "cols", true }, { "col", true } }) do
+    args.target.set(nil, case[1])
+    h.eq({ case[1], args.hot.hidden() }, { case[1], case[2] })
+  end
+  args.target.set(nil, "rows")
+end)

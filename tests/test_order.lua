@@ -23,6 +23,16 @@ test("moving swaps visible neighbors and keeps hidden keys in place", function()
   h.eq(Keys.move({}, { 1, 2 }, 2, 1), { 1, 2 })
 end)
 
+test("moving changes only the two neighbors, even when the saved order names keys that are gone", function()
+  local present = { 1, 2, 4 }
+  local saved = { 3, 1 }
+  h.eq(Keys.arrange(present, saved), { 1, 2, 4 })
+  local after = Keys.move(saved, Keys.arrange(present, saved), 4, -1)
+  h.eq(Keys.arrange(present, after), { 1, 4, 2 })
+  -- Middle is still saved above Left for when it comes back.
+  h.eq(Keys.arrange({ 1, 2, 3, 4 }, after), { 3, 1, 4, 2 })
+end)
+
 local function started()
   local w = Wow.new{ bindings = {
     fx.binding{ keybind = "BUTTON5", spell = "Blink", global = true, uid = 1 },
@@ -50,4 +60,16 @@ test("the order page lists what is on the grid, with the ends disabled", functio
   h.eq({ args.rows1up.disabled, args.rows1down.disabled, args.rows2down.disabled }, { true, false, true })
   args.rows2up.func(); w.flush()
   h.eq(w.ns.Options.table().args.order.args.rows1.name, "Back")
+end)
+
+-- AceGUI wraps one control at a time, so each entry must fill its line closely enough that the next one cannot start on it.
+test("each entry on the order page takes a line of its own at any window width", function()
+  local w = started()
+  local args = w.ns.Options.table().args.order.args
+  for _, id in ipairs({ "rows1", "rows2", "cols1", "cols2" }) do
+    local label, back, forward = args[id], args[id .. "up"], args[id .. "down"]
+    h.eq({ label.width, back.width, forward.width }, { "relative", "relative", "relative" })
+    local used = label.relWidth + back.relWidth + forward.relWidth
+    h.eq({ used <= 1, 1 - used < label.relWidth }, { true, true })
+  end
 end)
