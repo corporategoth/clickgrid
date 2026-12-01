@@ -366,3 +366,24 @@ test("header pictures take the chosen colors, and cast icons stay untinted when 
   w.ns.Options.resetIconColors({ type = "rows" }); w.flush()
   h.eq(next(s.headerIcons.row), nil)
 end)
+
+-- Select has no picture. It must still start where the pictures in its column start.
+test("words in a column of icons line up with the icons under every alignment", function()
+  for _, align in ipairs({ "LEFT", "CENTER", "RIGHT" }) do
+    local w = Wow.new{ bindings = {
+      fx.binding{ keybind = "ALT-BUTTON1", type = "UNIT_SELECT", frame = { "ANY", "ANY" }, uid = 1 },
+      fx.binding{ keybind = "ALT-BUTTON3", spell = "A much longer spell name", global = true, uid = 2 } } }
+    w.login()
+    w.ns.settings().cellAlign, w.ns.settings().castDisplay = align, "both"
+    w.ns.Refresh(); w.flush()
+    local icons, words = edges(w, "ALT", isIcon), edges(w, "ALT", isText)
+    local select
+    for _, o in ipairs(w.objects) do
+      if o.text == "Select" and o:IsVisible() and not o.isMeasure then select = o end
+    end
+    h.eq({ align, #icons, #words }, { align, 1, 2 })
+    local column = w.ns.Grid.layout.cols.ALT
+    -- The icon sits inside its one pixel border.
+    h.eq({ align, select.point[4] - 6 - column.x }, { align, icons[1].left - 1 })
+  end
+end)

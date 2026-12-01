@@ -304,8 +304,8 @@ Spacing follows the same rule as sizing. Dynamic spacing means widths come from 
 Fixed with entered sizes or Manual. The padding inside cells and the gap between them are settings in
 both cases **(my call)**.
 
-Cell contents align left, center or right; the default is left (agreed). With icons shown, the lines in a
-column that have an icon share one left edge, so the icons form a straight column under every alignment.
+Cell contents align left, center or right; the default is left (agreed). In a column that has any icon,
+every line, words included, shares one left edge, so the column lines up under every alignment.
 The font setting shows each font name in that font (agreed).
 
 Headers do not follow cell sizing: the row header column is only as wide as it needs, each row header
@@ -375,7 +375,7 @@ Approved 2026-12-01.
 - A **gear** sits in the corner where the row and column headers meet, or just outside the grid's top left
   when either header is off. It can be turned off. It works while locked, catching only its own clicks. An
   empty locked grid draws no gear.
-- **Right-clicking** the grid: **Off**, **While unlocked** (default) or **Always**. With Always, a locked grid
+- **Right-clicking** the grid: **Off** (default), **While unlocked** or **Always**. With Always, a locked grid
   catches mouse clicks over its whole area.
 - Both open ClickGrid's own window.
 

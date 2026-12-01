@@ -100,7 +100,7 @@ end)
 test("the dimming sliders are named for what they store", function()
   local _, O = started()
   local args = O.table().args.general.args
-  h.eq({ args.unlearnedAlpha.name, args.dimAlpha.name }, { "Unlearned spells: opacity", "Dimmed casts: opacity" })
+  h.eq({ args.unlearnedAlpha.name, args.dimAlpha.name }, { "Unlearned opacity", "Dimmed cast opacity" })
 end)
 
 test("cell alignment can be chosen", function()
@@ -145,4 +145,30 @@ test("the highlight color is offered only for pictures that have a highlight", f
     h.eq({ case[1], args.hot.hidden() }, { case[1], case[2] })
   end
   args.target.set(nil, "rows")
+end)
+
+-- In the game a control one unit wide shows about 24 characters of its name, and a check box 22.
+test("no control name is too long for its width", function()
+  local w, O = started()
+  O.setOverride(5, "", "global", "Mine", false)
+  local sizes = { half = 0.5, double = 2, full = 4 }
+  local long = {}
+  local function walk(node, id)
+    if node.type == "group" then
+      for name, child in pairs(node.args) do walk(child, name) end
+    elseif node.type ~= "description" and node.type ~= "header" then
+      local units = sizes[node.width] or (node.width == "relative" and node.relWidth * 3) or 1
+      local room = math.floor(units * (node.type == "toggle" and 22 or 24))
+      local name = type(node.name) == "function" and node.name() or node.name
+      if #name > room then long[#long + 1] = id .. ": " .. name end
+    end
+  end
+  walk(O.table(), "root")
+  table.sort(long)
+  h.eq(long, {})
+end)
+
+test("right-clicking the grid does nothing unless turned on", function()
+  local w = started()
+  h.eq(w.ns.settings().rightClick, "off")
 end)

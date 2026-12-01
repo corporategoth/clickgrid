@@ -35,7 +35,7 @@ function Config.defaults()
     dimUnusable = { enabled = false, alpha = 0.4, cooldown = true, resource = true, range = true, conditions = true },
     buttonNames = {},
     order = { rows = {}, cols = {} },
-    gear = true, rightClick = "unlocked",
+    gear = true, rightClick = "off",
     lines = { enabled = false, color = { 1, 1, 1, 0.5 }, thickness = 1, headers = true },
     headerIcons = { row = {}, col = {}, rows = {}, cols = {} },
     dropEmpty = true, locked = false, shown = true,
@@ -55,6 +55,15 @@ local function fill(target, defaults)
 end
 
 function Config.init(db, charKey)
+  -- The first build with the right-click setting switched it on without being asked.
+  if (db.version or 1) < 2 then
+    local stored = { db.shared }
+    for _, char in pairs(db.chars or {}) do stored[#stored + 1] = char.own end
+    for _, settings in pairs(stored) do
+      if settings.rightClick then settings.rightClick = "off" end
+    end
+    db.version = 2
+  end
   db.shared = fill(db.shared or {}, Config.defaults())
   db.chars = db.chars or {}
   local char = db.chars[charKey] or { useShared = true }

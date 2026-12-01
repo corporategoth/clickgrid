@@ -179,24 +179,27 @@ local function hasIcon(segments)
   return false
 end
 
--- Lines with pictures share one block per column, as wide as the widest of them, so the pictures form a straight
--- column. Every target cast counts, shown or not, so changing target moves nothing.
+-- In a column with pictures, every line shares one block as wide as the widest of them, so pictures and words all
+-- start on one straight edge. Every target cast counts, shown or not, so changing target moves nothing.
 local function iconBlocks(layout)
-  local blocks = {}
+  local widest, pictured = {}, {}
   for slot, cell in pairs(layout.cells) do
     local button, mods = slot:match("^([^|]+)|(.*)$")
     button = tonumber(button) or button
     for _, line in ipairs(cell.lines) do
       local segments, width = compose(line.text, line.kind, button, mods, line.runs)
-      if hasIcon(segments) then blocks[mods] = math.max(blocks[mods] or 0, width) end
+      widest[mods] = math.max(widest[mods] or 0, width)
+      if hasIcon(segments) then pictured[mods] = true end
     end
   end
+  local blocks = {}
+  for mods in pairs(pictured) do blocks[mods] = widest[mods] end
   return blocks
 end
 
 local function drawLine(line, cell, button, mods, blocks)
   local segments, width, _, style = compose(line.text, line.kind, button, mods, line.runs)
-  local block = hasIcon(segments) and blocks[mods] or nil
+  local block = blocks[mods]
   local inner = math.max(cell.w - 2 * settings.layout.padding, 1)
   local scale = 1
   if width > inner then

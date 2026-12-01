@@ -65,9 +65,10 @@ local function click(w, button)
   return w.opened
 end
 
-test("right-click opens the settings while unlocked, by default", function()
+test("right-click can open the settings only while unlocked", function()
   local w, s = started()
-  h.eq(s.rightClick, "unlocked")
+  s.rightClick = "unlocked"
+  redraw(w)
   h.eq({ click(w, "RightButton"), click(w, "LeftButton") }, { 1, 0 })
   s.locked = true
   redraw(w)

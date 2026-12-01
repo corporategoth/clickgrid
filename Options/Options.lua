@@ -237,35 +237,38 @@ local function generalPage()
   local args = {
     shown = toggle("Show the grid", function() return S().shown end, function(v) S().shown = v end),
     locked = toggle("Lock position", function() return S().locked end, function(v) S().locked = v end),
-    gear = toggle("Show a gear that opens these settings", function() return S().gear end,
-      function(v) S().gear = v end),
-    rightClick = choice("Right-clicking the grid opens settings",
+    gear = toggle("Show settings gear", function() return S().gear end,
+      function(v) S().gear = v end, { desc = "A gear at the grid's top left that opens these settings." }),
+    rightClick = choice("Open on right-click",
       { off = "Never", unlocked = "While unlocked", always = "Always" },
       function() return S().rightClick end, function(v) S().rightClick = v end,
       { sorting = { "off", "unlocked", "always" },
-        desc = "With Always, a locked grid no longer lets mouse clicks through." }),
+        desc = "Whether right-clicking the grid opens these settings. With Always, a locked grid no longer lets "
+          .. "mouse clicks through." }),
     dropEmpty = toggle("Drop empty rows and columns", function() return S().dropEmpty end,
-      function(v) S().dropEmpty = v end),
-    unlearned = choice("Spells you have not learned", { hide = "Hide", dim = "Show dimmed" },
+      function(v) S().dropEmpty = v end, { width = "double" }),
+    unlearned = choice("Unlearned spells", { hide = "Hide", dim = "Show dimmed" },
       function() return S().unlearned end, function(v) S().unlearned = v end),
-    unlearnedAlpha = slider("Unlearned spells: opacity", 0.1, 0.9, 0.05,
+    unlearnedAlpha = slider("Unlearned opacity", 0.1, 0.9, 0.05,
       function() return S().unlearnedAlpha end, function(v) S().unlearnedAlpha = v end),
     dimHeader = option("header", "Dim casts you cannot use right now"),
     dimEnabled = toggle("Enable", function() return S().dimUnusable.enabled end,
       function(v) S().dimUnusable.enabled = v end),
-    dimAlpha = slider("Dimmed casts: opacity", 0.1, 0.9, 0.05, function() return S().dimUnusable.alpha end,
+    dimAlpha = slider("Dimmed cast opacity", 0.1, 0.9, 0.05, function() return S().dimUnusable.alpha end,
       function(v) S().dimUnusable.alpha = v end),
   }
-  for _, reason in ipairs({ { "cooldown", "On cooldown" }, { "resource", "Not enough mana or other resource" },
-                            { "range", "Out of range" }, { "conditions", "Form, combat, pet and other requirements" } }) do
+  for _, reason in ipairs({ { "cooldown", "On cooldown" },
+                            { "resource", "Not enough resource", "Not enough mana or other resource." },
+                            { "range", "Out of range" },
+                            { "conditions", "Other requirements", "Form, combat, pet and the like." } }) do
     local key = reason[1]
     args["dim_" .. key] = toggle(reason[2], function() return S().dimUnusable[key] end,
-      function(v) S().dimUnusable[key] = v end)
+      function(v) S().dimUnusable[key] = v end, { desc = reason[3] })
   end
   args.sharingHeader = option("header", "Sharing")
-  args.useShared = toggle("Use the shared settings", function() return ns.db.chars[ns.charKey].useShared end,
+  args.useShared = toggle("Use shared settings", function() return ns.db.chars[ns.charKey].useShared end,
     function(v) ns.Config.setUseShared(ns.db, ns.charKey, v) end)
-  args.copyFrom = choice("Copy settings from a character", function()
+  args.copyFrom = choice("Copy from character", function()
     local out = {}
     for _, key in ipairs(ns.Config.otherCharacters(ns.db, ns.charKey)) do out[key] = key end
     return out
@@ -315,10 +318,10 @@ local function layoutPage()
       function() return S().headerAlign.row end, function(v) S().headerAlign.row = v end),
     display = choice("Show casts as", { name = "Name", icon = "Icon", both = "Icon and name" },
       function() return S().castDisplay end, function(v) S().castDisplay = v end),
-    iconSize = slider("Icon size (0 = match the font)", 0, 64, 1, function() return S().iconSize end,
-      function(v) S().iconSize = v end),
-    iconBorder = toggle("Border icons in the line's color", function() return S().iconBorder end,
-      function(v) S().iconBorder = v end),
+    iconSize = slider("Icon size", 0, 64, 1, function() return S().iconSize end,
+      function(v) S().iconSize = v end, { desc = "0 matches the font size." }),
+    iconBorder = toggle("Color icon borders", function() return S().iconBorder end,
+      function(v) S().iconBorder = v end, { desc = "Border each cast's icon in its line's color." }),
     widthsHeader = option("header", "Manual column widths (0 = fit); you can also drag column edges while unlocked",
       { hidden = function() return L().mode ~= "manual" end }),
   }
@@ -451,7 +454,7 @@ local function backgroundPage()
     color = color("Color", function() local t, k = slot(); return t[k] end, function(v) local t, k = slot(); t[k] = v end),
     clear = option("execute", "No background", { func = function() local t, k = slot(); t[k] = nil; changed() end }),
     linesHeader = option("header", "Lines between cells"),
-    linesOn = toggle("Draw lines between cells", function() return S().lines.enabled end,
+    linesOn = toggle("Show cell lines", function() return S().lines.enabled end,
       function(v) S().lines.enabled = v end),
     linesColor = color("Line color", function() return S().lines.color end, function(v) S().lines.color = v end),
     linesThickness = slider("Line thickness", 1, 8, 1, function() return S().lines.thickness end,

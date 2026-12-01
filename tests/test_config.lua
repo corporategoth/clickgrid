@@ -50,3 +50,13 @@ test("otherCharacters excludes self and sorts", function()
   local db = Config.init(Config.init(Config.init({}, "b"), "c"), "a")
   h.eq(Config.otherCharacters(db, "b"), { "a", "c" })
 end)
+
+-- The first build with this setting switched it on without being asked.
+test("right-click is switched off once for settings from before, and a later choice is kept", function()
+  local db = Config.init({ shared = { rightClick = "unlocked" },
+    chars = { B = { useShared = false, overrides = {}, own = { rightClick = "unlocked" } } } }, "A")
+  h.eq({ db.shared.rightClick, db.chars.B.own.rightClick }, { "off", "off" })
+  db.shared.rightClick = "unlocked"
+  Config.init(db, "A")
+  h.eq(db.shared.rightClick, "unlocked")
+end)

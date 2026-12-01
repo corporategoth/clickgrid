@@ -44,9 +44,9 @@ cell shows the macro's name. "My labels" in the settings replaces any line with 
 
 ## Settings
 
-Open them with `/clickgrid`, the gear at the grid's top left, or by right-clicking the grid while it is unlocked. They
-are also under the game's **Options > AddOns**. The gear can be turned off, and right-click can be set to never or
-always. With **Always**, a locked grid no longer lets mouse clicks through.
+Open them with `/clickgrid`, the gear at the grid's top left, or, if you turn it on, by right-clicking the grid. They
+are also under the game's **Options > AddOns**. The gear can be turned off. Right-click is off to start with and can
+work while unlocked or always. With **Always**, a locked grid no longer lets mouse clicks through.
 
 They cover cell sizing (five modes), left, center or right cell alignment, row and column order, name or icon casts,
 word or icon headers, colors for the parts of the header icons, fonts and colors by kind, row, column or cell,
