@@ -73,7 +73,7 @@ or per character.
   **(my call)**.
 - The grid rebuilds when the known spells change. The same applies to each cast inside a macro
   **(my call)**. An unlearned macro cast never pushes a learned spell off a line **(my call)**.
-- Overrides are never hidden or dimmed. Items always count as learned **(my call)**.
+- Overrides are never hidden; for dimming see "Label options". Items always count as learned **(my call)**.
 
 Clicked uses `IsSpellKnown(id, false)` in `Addon:IsBindingValidForCurrentState`; check in game that it
 handles spell ranks and pet spells correctly before relying on it.
@@ -109,7 +109,7 @@ separately **(my call)**. It never hides, moves or resizes anything.
 - An unreadable or unknown answer never dims.
 - Range has no event, so while the option is on and the grid is shown it is checked a few times a second.
   With the option off, none of this work runs.
-- Labels typed by the player are never dimmed. Select and Menu are never dimmed.
+- Select and Menu are never dimmed. Typed labels: see "Label options".
 
 ## Name, icon or both
 
@@ -378,6 +378,45 @@ Approved 2026-12-01.
 - **Right-clicking** the grid: **Off** (default), **While unlocked** or **Always**. With Always, a locked grid
   catches mouse clicks over its whole area.
 - Both open ClickGrid's own window.
+
+## Dragging to reorder
+
+Approved 2026-12-01.
+
+- Started by **Edit order on the grid** (Order section) or `/clickgrid edit`; ended by a **Done** button beside
+  the grid, or the command again. Starting it closes ClickGrid's own settings window.
+- A labeled tab appears above each column and left of each row, whatever the header setting. The grid does not
+  resize. The gear and the width handles are put away.
+- Dragging a tab sideways (column) or up and down (row) highlights what is moving and shows a line where it
+  will land. Releasing drops it and saves at once. Hidden rows and columns keep their places.
+- Moving the whole grid is paused. It works while locked and leaves the lock setting alone.
+- Entering combat ends it, and it cannot start in combat. A drag in progress is dropped; earlier moves stay. A
+  redraw (a binding changed) also drops a drag in progress.
+- The **Up/Down/Left/Right** buttons and **Reset order** stay.
+
+## Renaming rows and columns
+
+Approved 2026-12-01. Every row and column can be renamed, not only buttons 4 and up. A blank name restores the
+default. Names show on word headers, on the order controls and on the edit tabs; picture headers are unchanged.
+Names are settings, so they are shared or per character.
+
+## Label options
+
+Approved 2026-12-01. Each typed label has two choices, both off:
+
+- **Always show**, offered for the three target lines: the label shows whatever is targeted, on a line of its own
+  in the middle so it cannot overlap the casts that follow the target.
+- **Ignore dimming**. Without it, a label that replaces a cast dims when that cast would, unlearned included
+  (this replaces "labels are never dimmed"). A label on a line where nothing was read has nothing to check and
+  stays bright.
+
+## Settings pages and window
+
+Approved 2026-12-01. Four tabs, with titled boxes inside: **General** (visibility, lock, gear, right-click,
+dimming, sharing), **Layout** (sizing, spacing, alignment, display choices, order), **Appearance** (text, header
+icon colors, backgrounds, lines and border) and **Names & labels** (row, column and button names, typed labels).
+ClickGrid's own window has a title, an X at the top right, no status bar and no Close button at the bottom. It
+can be moved and resized, and Escape closes it. The page under Options > AddOns stays.
 
 ## Left to the builder
 
