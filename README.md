@@ -24,7 +24,7 @@ Restart the game the first time (a new addon is not picked up by `/reload`).
 | `/clickgrid` | Open the settings |
 | `/clickgrid show` / `hide` | Show or hide the grid |
 | `/clickgrid lock` / `unlock` | Lock it in place (clicks pass through) or let it be dragged |
-| `/clickgrid debug` | A copy box with the target values and everything read from your bindings |
+| `/clickgrid debug` | A copy box with the target values, what was read from your bindings and where each text is |
 
 ## Reading a cell
 
@@ -44,10 +44,15 @@ cell shows the macro's name. "My labels" in the settings replaces any line with 
 
 ## Settings
 
-Cell sizing (five modes), left, center or right cell alignment, name or icon casts, word or icon headers, fonts and colors by kind, row, column or cell,
-backgrounds, border, button names, hiding or dimming unlearned spells, and optionally dimming what you cannot cast
-right now (off by default). Settings are shared or per character, and can be copied from another character.
-Typed labels are always per character.
+Open them with `/clickgrid`, the gear at the grid's top left, or by right-clicking the grid while it is unlocked. They
+are also under the game's **Options > AddOns**. The gear can be turned off, and right-click can be set to never or
+always. With **Always**, a locked grid no longer lets mouse clicks through.
+
+They cover cell sizing (five modes), left, center or right cell alignment, row and column order, name or icon casts,
+word or icon headers, colors for the parts of the header icons, fonts and colors by kind, row, column or cell,
+backgrounds, lines between cells (with or without the headers), border, button names, hiding or dimming unlearned
+spells, and optionally dimming what you cannot cast right now (off by default). Settings are shared or per character,
+and can be copied from another character. Typed labels are always per character.
 
 ## Development
 
@@ -56,7 +61,7 @@ luajit tests/run.lua
 ```
 
 `tests/wow.lua` is a small fake of the game API. It cannot prove behavior in the real game.
-`Media/Headers/make.py` regenerates the header icons.
+`Media/Headers/make.py` regenerates the header icons and the gear. New image files need a full game restart.
 
 ## Licences
 

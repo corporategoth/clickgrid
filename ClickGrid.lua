@@ -152,6 +152,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     ns.charKey = UnitName("player") .. "-" .. GetRealmName()
     ns.Config.init(ns.db, ns.charKey)
     loggedIn = true
+    ns.Options.register()
     for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
     ns.Refresh()
   elseif event == "SPELLS_CHANGED" then

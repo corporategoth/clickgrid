@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Draws ClickGrid's header icons: original artwork, written as uncompressed 32-bit TGA files."""
+import math
 import pathlib
 import struct
 
@@ -70,7 +71,15 @@ def keycap(x, y):
     return BODY
 
 
+def gear(x, y):
+    dx, dy = x - 16, y - 16
+    radius = math.hypot(dx, dy)
+    outer = 14.5 if math.cos(8 * math.atan2(dy, dx)) > 0.15 else 11
+    return "gear" if 4.5 <= radius <= outer else CLEAR
+
+
 if __name__ == "__main__":
+    write("gear.tga", 32, 32, gear, "gear")
     for kind in ("left", "right", "middle", "side", "wheelup", "wheeldown"):
         for part in (BODY, LINE, HOT):
             write(f"mouse-{kind}-{part}.tga", 32, 32, mouse(kind), part)

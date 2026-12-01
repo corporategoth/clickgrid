@@ -9,6 +9,9 @@ local MIN_WIDTH = 30
 local TARGET_KINDS = { enemy = true, enemyDead = true, friendDead = true }
 local MOD_NAMES = { CTRL = "Ctrl", SHIFT = "Shift", ALT = "Alt" }
 
+local GEAR_TEXTURE = "Interface\\AddOns\\ClickGrid\\Media\\Headers\\gear.tga"
+local GEAR_SIZE, GEAR_SMALLEST = 16, 8
+
 local frame, measureText, placeholder
 local pools = { text = {}, icon = {}, edge = {}, back = {} }
 local used = { text = 0, icon = 0, edge = 0, back = 0 }
@@ -369,6 +372,53 @@ local function drawHandles(model, layout)
   end
 end
 
+local function createGear()
+  local gear = CreateFrame("Button", nil, frame)
+  gear.art = gear:CreateTexture(nil, "OVERLAY")
+  gear.art:SetAllPoints(gear)
+  gear.art:SetTexture(GEAR_TEXTURE)
+  gear.art:SetVertexColor(1, 0.82, 0, 1)
+  gear:SetAlpha(0.6)
+  gear:SetFrameLevel(frame:GetFrameLevel() + 5)
+  gear:SetScript("OnClick", function() ns.Options.open() end)
+  gear:SetScript("OnEnter", function(self)
+    self:SetAlpha(1)
+    if GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText("ClickGrid settings")
+      GameTooltip:Show()
+    end
+  end)
+  gear:SetScript("OnLeave", function(self)
+    self:SetAlpha(0.6)
+    if GameTooltip then GameTooltip:Hide() end
+  end)
+  return gear
+end
+
+-- In the corner where the headers meet, or just outside the top left when there is no corner.
+local function drawGear(layout, empty)
+  local gear = Grid.gear
+  local wanted = settings.gear and not (empty and settings.locked)
+  gear:SetShown(wanted)
+  gear:EnableMouse(wanted)
+  if not wanted then return end
+  gear:ClearAllPoints()
+  local size = math.min(GEAR_SIZE, layout.rowHeaderW, layout.colHeaderH)
+  if size >= GEAR_SMALLEST then
+    gear:SetSize(size, size)
+    gear:SetPoint("TOPLEFT", frame, "TOPLEFT", MARGIN + math.floor((layout.rowHeaderW - size) / 2),
+                  -(MARGIN + math.floor((layout.colHeaderH - size) / 2)))
+  else
+    gear:SetSize(GEAR_SIZE, GEAR_SIZE)
+    gear:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
+  end
+end
+
+local function rightClickOpens()
+  return settings.rightClick == "always" or (settings.rightClick == "unlocked" and not settings.locked)
+end
+
 local function create()
   frame = CreateFrame("Frame", "ClickGridFrame", UIParent, "BackdropTemplate")
   Grid.frame = frame
@@ -384,6 +434,10 @@ local function create()
     place()
   end)
   frame:SetScript("OnUpdate", dragWidth)
+  frame:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" and rightClickOpens() then ns.Options.open() end
+  end)
+  Grid.gear = createGear()
   Grid.border = CreateFrame("Frame", nil, frame, "BackdropTemplate")
   measureText = frame:CreateFontString(nil, "OVERLAY")
   measureText.isMeasure = true
@@ -410,7 +464,8 @@ Grid.placed, Grid.rules = {}, {}
 
 function Grid.applyLock(locked)
   if not frame then return end
-  frame:EnableMouse(not locked)
+  -- A locked grid lets clicks through, unless right-clicking it must always work.
+  frame:EnableMouse(not locked or settings.rightClick == "always")
   if locked then
     drag = nil
     for _, h in ipairs(Grid.handles) do
@@ -539,6 +594,7 @@ function Grid.rebuild(model, newSettings)
 
   if not drag then place() end
   drawHandles(model, layout)
+  drawGear(layout, empty)
   Grid.applyLock(settings.locked)
   frame:SetShown(settings.shown)
   applyTarget()

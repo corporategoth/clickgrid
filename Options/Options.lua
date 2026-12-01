@@ -237,6 +237,13 @@ local function generalPage()
   local args = {
     shown = toggle("Show the grid", function() return S().shown end, function(v) S().shown = v end),
     locked = toggle("Lock position", function() return S().locked end, function(v) S().locked = v end),
+    gear = toggle("Show a gear that opens these settings", function() return S().gear end,
+      function(v) S().gear = v end),
+    rightClick = choice("Right-clicking the grid opens settings",
+      { off = "Never", unlocked = "While unlocked", always = "Always" },
+      function() return S().rightClick end, function(v) S().rightClick = v end,
+      { sorting = { "off", "unlocked", "always" },
+        desc = "With Always, a locked grid no longer lets mouse clicks through." }),
     dropEmpty = toggle("Drop empty rows and columns", function() return S().dropEmpty end,
       function(v) S().dropEmpty = v end),
     unlearned = choice("Spells you have not learned", { hide = "Hide", dim = "Show dimmed" },
@@ -505,18 +512,40 @@ function Options.table()
   }
 end
 
+local function libraries()
+  if not LibStub then return nil end
+  local config, dialog = LibStub("AceConfig-3.0", true), LibStub("AceConfigDialog-3.0", true)
+  if config and dialog then return config, dialog end
+  return nil
+end
+
+-- Registers the settings, for ClickGrid's own window and for the game's Options > AddOns. Safe to call again.
+function Options.register()
+  if Options.registered then return true end
+  local config, dialog = libraries()
+  if not config then return false end
+  local ok, err = pcall(function()
+    Options.registerWidgets()
+    config:RegisterOptionsTable("ClickGrid", Options.table)
+    dialog:SetDefaultSize("ClickGrid", 720, 640)
+  end)
+  if not ok then
+    print("ClickGrid: the settings could not be set up: " .. tostring(err))
+    return false
+  end
+  Options.registered = true
+  local added, problem = pcall(function() dialog:AddToBlizOptions("ClickGrid", "ClickGrid") end)
+  if not added then print("ClickGrid: not added to the game's AddOns options: " .. tostring(problem)) end
+  return true
+end
+
 function Options.open()
-  local config = LibStub and LibStub("AceConfig-3.0", true)
-  local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
-  if not config or not dialog then
+  if not libraries() then
     print("ClickGrid: the settings screen libraries did not load.")
     return
   end
-  Options.registerWidgets()
-  if not Options.registered then
-    Options.registered = true
-    config:RegisterOptionsTable("ClickGrid", Options.table)
-    dialog:SetDefaultSize("ClickGrid", 720, 640)
+  if Options.register() then
+    local _, dialog = libraries()
+    dialog:Open("ClickGrid")
   end
-  dialog:Open("ClickGrid")
 end
