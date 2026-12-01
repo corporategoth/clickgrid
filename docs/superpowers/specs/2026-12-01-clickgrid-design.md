@@ -330,7 +330,8 @@ right; row headers top, center or bottom. Both default to center.
 
 ## Placement
 
-Drag the grid while unlocked. When locked it cannot be moved and does not take mouse clicks. Position is
+Drag the grid while unlocked. When locked it cannot be moved and, except for the gear and the right-click
+setting below, does not take mouse clicks. Position is
 saved. A setting and a slash command show or hide it; `/clickgrid` opens settings **(my call)**.
 
 ## Settings storage
@@ -341,6 +342,42 @@ saved. A setting and a slash command show or hide it; `/clickgrid` opens setting
   position and lock.
 - Overrides are per character and are never shared or copied.
 - A character starts on shared settings **(my call)**.
+
+## Row and column order
+
+Approved 2026-12-01. An **Order** page lists the rows and columns on the grid, each with **Up** and **Down**
+buttons, plus **Reset order**. A dropped row or column keeps its place for when it returns; one never moved
+goes after its neighbor in the default order **(my call)**. The order is a setting, so it is shared or per
+character and copied with the rest. Dragging headers was considered and not picked: it competes with dragging
+the grid and cannot work with headers off.
+
+## Header icon colors
+
+Approved 2026-12-01. Header pictures have three parts, each with its own color and opacity: **outline**,
+**fill** and **highlight** (the pressed button or wheel direction). They are set for all row headers or all
+column headers, and a single row or column can override them. Text on a picture keeps the header text color.
+Out of the box the pictures look as before. A single tint was considered and not picked: it cannot change the
+highlight on its own.
+
+## Lines between cells
+
+Approved 2026-12-01. Internal lines have their own on/off (off by default **(my call)**), color and thickness,
+and run through the middle of the space between cells. They span the whole table, so empty cells are boxed.
+**Include headers** (on by default **(my call)**) chooses whether headers are boxed too. With it off, the
+lines and the outer border surround only the cells. The outer border keeps its own on/off and style.
+
+## Opening the settings
+
+Approved 2026-12-01.
+
+- The settings also appear under the game's **Options > AddOns**, with the same pages. `/clickgrid` opens
+  ClickGrid's own window.
+- A **gear** sits in the corner where the row and column headers meet, or just outside the grid's top left
+  when either header is off. It can be turned off. It works while locked, catching only its own clicks. An
+  empty locked grid draws no gear.
+- **Right-clicking** the grid: **Off**, **While unlocked** (default) or **Always**. With Always, a locked grid
+  catches mouse clicks over its whole area.
+- Both open ClickGrid's own window.
 
 ## Left to the builder
 
