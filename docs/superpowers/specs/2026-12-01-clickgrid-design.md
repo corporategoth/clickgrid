@@ -1,0 +1,282 @@
+# ClickGrid design
+
+Status: draft, waiting for approval. "ClickGrid" is a working name.
+
+Marks: **(my call)** is a decision made by the author of this document that has not been discussed.
+Everything else was asked for or agreed.
+
+## Intent
+
+The player binds mouse clicks with the Clicked addon and shows a reference grid on screen that says what
+each click does. Today that grid is built by hand from ForeverAuras text auras. ClickGrid is a standalone
+World of Warcraft: Forever addon that reads the bindings and draws the grid itself.
+
+The most important requirement: when a binding changes, is added or is removed, the grid follows without
+any further work.
+
+## Goals
+
+- Read Clicked bindings automatically.
+- Grid with mouse buttons as rows and modifiers as columns.
+- Lines in a cell change with the current target, without anything resizing.
+- Five sizing modes, configurable fonts, colors, spacing, alignment, backgrounds and borders.
+- Movable and lockable.
+- Settings shared or per character, with copying from another character.
+- The reading of bindings is separate from the grid, so other click-cast schemes can be added later.
+
+## Non-goals
+
+- Editing bindings, or casting anything. The grid is display only.
+- Keyboard bindings.
+- Other sources in the first version (built-in click casting, HealBot, other addons).
+- Integration with ForeverAuras.
+- Publishing the addon anywhere. Nothing is pushed or uploaded without asking.
+
+## Anti-goals
+
+- A grid that resizes or shifts when the target changes.
+- A grid that confidently shows the wrong spell. Showing a macro's name is better than guessing.
+- Having to keep labels up to date by hand for ordinary macro edits.
+
+## Constraints
+
+- World of Warcraft: Forever, TOC interface 16001. Lua 5.1. Only Forever is a target; do not add
+  client-specific assumptions where it costs nothing to avoid them **(my call)**.
+- Clicked v1.19.2 is the version this design was written against.
+- Forever can hide some values from addons. Never compare or compute with a value that is secret
+  (`issecretvalue`). Rotation Master's notes list `UnitCanAttack`, `UnitIsDead`, `UnitIsDeadOrGhost` and
+  `UnitIsFriend` as not restricted. This has not been tested in game and must be, in combat.
+- The grid uses only its own non-secure frames, so it may change text during combat.
+- Clicked does not reload bindings during combat; the grid does not need to either.
+
+## Approaches
+
+1. **ForeverAuras aura that reads Clicked.** Its custom code appears able to read Clicked, but one text
+   block cannot lay out this grid, so the code would have to build its own frames and settings screen
+   inside an aura.
+2. **Helper that creates ForeverAuras text auras.** Keeps ForeverAuras fonts and positioning, but needs
+   dozens of auras, regeneration could overwrite hand edits, and the sizing modes would be awkward.
+3. **Standalone addon.** Does everything directly; the cost is building the settings screen.
+
+**Picked: 3.** It is the only one that covers the sizing, styling and settings requirements cleanly.
+
+## Reading Clicked
+
+- List bindings with `Clicked:IterateActiveBindings()`. Only these, so the grid follows the character and
+  Clicked's load conditions.
+- Rebuild after `hooksecurefunc(Clicked, "ProcessActiveBindings", ...)`, which Clicked calls after it
+  reloads bindings and after some option changes. Also rebuild at login. Combine several calls in one
+  frame into one rebuild **(my call)**.
+- `binding.keybind` looks like `BUTTON1`, `CTRL-BUTTON4`, `ALT-CTRL-SHIFT-MOUSEWHEELUP`. Ignore anything
+  that is not a mouse button or wheel, and empty keybinds.
+- `binding.targets.hovercastEnabled` with `hovercast.hostility` (`ANY`, `HELP`, `HARM`) and
+  `hovercast.vitals` (`ANY`, `ALIVE`, `DEAD`) is the unit frame side.
+  `binding.targets.regularEnabled` with the list `targets.regular` is the other side.
+- Clicked's own flags are not enough. It never casts unmodified `BUTTON1` or `BUTTON2` outside unit
+  frames, even if `regularEnabled` is true, and select target and unit menu are unit-frame only. Apply
+  the same rules (`Addon:IsRestrictedKeybind`, `Addon:IsRestrictedAction` in `Core/Utils.lua`). This
+  matters: some of the player's left-click macros have both flags set.
+- `binding.action` holds `spellValue` (spell ID or name), `itemValue`, `macroValue`, `macroName`.
+  Show spell and item names without rank text **(my call)**. If a name is not loaded yet, rebuild when
+  the game reports it.
+- Action types: `SPELL`, `ITEM`, `MACRO`, `UNIT_SELECT` ("Select"), `UNIT_MENU` ("Menu"),
+  `CANCELAURA` ("Cancel <name>", placed as a global line **(my call)**), `APPEND` (not shown **(my call)**).
+- Clicked's option to also bind unused modifiers (`bindUnassignedModifiers`) is ignored: the grid shows a
+  binding only in the column it was configured for **(my call)**.
+- If Clicked is missing or its data does not have the expected shape, show an empty grid and say why once
+  in chat. Never raise errors repeatedly **(my call)**.
+
+### Source interface
+
+A source produces a list of normalized entries (mouse button, modifier set, line, text) and tells the
+grid when they changed. The grid, layout and settings know nothing about Clicked.
+
+## Grid content
+
+Rows are mouse buttons, in the order Left (1), Middle (3), Right (2), button 5, button 4, then buttons 6
+and up in number order, then wheel up and wheel down **(my call for the order after button 4)**. Any
+number of buttons is supported.
+
+Columns are Normal, Ctrl, Shift, Alt, then any modifier combinations.
+
+**Empty rows and columns are dropped.** A row or column with nothing to show (no binding and no override)
+is not drawn, and comes back as soon as it has something. This includes the Normal column and the Left,
+Middle and Right rows. As with sizing, this depends only on what is bound, never on the current target: a
+row whose only cast is a currently hidden target line stays. A setting turns dropping off, which then
+always shows Left, Middle, Right, buttons 5 and 4 and the four basic columns; it is on by default
+**(my call)**. If nothing at all is bound, the grid draws nothing while locked and a placeholder while
+unlocked, so it can still be moved **(my call)**.
+
+**Button names.** The player can rename every button from 4 up. Defaults are "Back" for 4, "Forward" for
+5 and "Button N" for the rest **(my call)**. Names are part of the settings, so they are shared or per
+character and are copied with them **(my call)**. Everything else that refers to a row (styles, widths,
+overrides) uses the button number, so renaming never loses anything.
+
+### Lines in a cell
+
+```
+top      friendly        green, shown whenever bound
+middle   global          purple, centered
+middle   special         white, centered ("Select", "Menu")
+bottom   target line     red or gray, one of three at a time
+```
+
+The target line:
+
+| Current target | Shows |
+| --- | --- |
+| Attackable and alive | enemy cast (red) |
+| Attackable and dead | enemy dead cast (gray), such as Cannibalize |
+| No target, or not attackable (a dead friend included) | friendly dead cast (gray), such as a resurrect |
+
+If the matching cast is not bound, the line is blank.
+
+The intent is that a hostile or neutral corpse shows the enemy dead cast and a friendly corpse the friendly
+dead cast. So check death first: a dead target is an enemy if it is not friendly to the player
+(`UnitIsFriend`), because `UnitCanAttack` may be false for corpses. A living target is "attackable" by
+`UnitCanAttack("player", "target")`. What these return for corpses must be the first thing tested in
+game **(my call)**. The line must update when the target changes and when the current
+target dies or is revived or changes faction. Only the selected target counts, not the mouseover. If a
+needed value is unreadable, the target line is blank **(my call)**.
+
+### Where a spell or item goes
+
+| Unit frame side | Other side | Lines |
+| --- | --- | --- |
+| friendly, alive or any | off | friendly |
+| enemy, alive or any | off | enemy |
+| friendly, dead | off | friendly dead |
+| enemy, dead | off | enemy dead |
+| any hostility, alive or any | off | friendly and enemy **(my call)** |
+| any hostility, dead | off | friendly dead and enemy dead **(my call)** |
+| off | on | global |
+| any, any | on | global |
+| restricted by hostility or vitals | on | its unit frame lines, and global **(my call)** |
+
+Every target unit on the other side (including mouseover) counts as global. When several entries land on
+one line, show them joined with " / " in a stable order **(my call)**.
+
+### Macros
+
+Clicked names an unnamed custom macro only "Run custom macro", and several of the player's left clicks are
+single macros holding all their casts. For example:
+
+```
+/run RM_Announce(...) ; /cast [@mouseover,help,nodead]Flash of Light;[@mouseover,help,dead,nocombat]Redemption; [@mouseover,harm,dead,nocombat]Cannibalize; [@mouseover,harm,nodead]Holy Strike
+```
+
+(In the saved data each command may be on its own line.)
+
+- Read `/cast` and `/use` lines. Ignore every other command, including `/run`, `/script` and `/click`.
+- Each `;` clause is placed by its conditions: `help` is friendly, `harm` is enemy; `dead` selects the
+  dead line and its absence (or `nodead`) the alive line. Several bracket groups on one clause place it
+  once for each group. Other conditions, such as `nocombat`, do not affect placement.
+- When a binding's unit frame side is on, including when the other side is on too, a macro produces
+  friendly, friendly dead, enemy and enemy dead entries from these, and no extra global line
+  **(my call)**. This is an exception to the table above.
+- If any cast clause cannot be placed (no `help` or `harm`), or the macro uses something the parser does
+  not understand (such as `/castsequence`), or it has no cast lines, the whole macro is shown by its
+  Clicked macro name on a purple middle line **(my call)**. No half-sorted macros.
+- A macro on a binding that is only global is shown as its spell names joined on the global line, or its
+  macro name if it cannot be read **(my call)**.
+- For a macro, `help`/`harm` clauses decide the line even when Clicked's own hostility setting is "any".
+
+#### Several bindings on one click
+
+- Joined entries are ordered by Clicked's `executionOrder`, then configuration order. Repeated names are
+  shown once **(my call)**.
+- Clicked runs custom macro text ahead of the spell casts it generates. So on any line a custom macro
+  fills, separate spell bindings for the same click are not shown on that line **(my call)**.
+- Where Clicked drops one of two conflicting bindings (select or menu against spells or macros on the same
+  click and side), the grid drops the same one **(my call)**.
+- Bindings that differ only by combat, form or pet conditions stay joined; the grid does not follow those
+  states **(my call)**.
+
+## Overrides
+
+The player can type their own text for any cell line (button, modifiers and one of: friendly, enemy,
+enemy dead, friendly dead, global, special). It replaces what was read, can fill an empty line, and stays
+until removed. A line can also be set to hidden **(my call)**. Overrides are saved per character. The
+settings screen lists them all, so a stale one is easy to find and remove **(my call)**.
+
+## Sizing
+
+Space is reserved from what is bound (and overrides), never from the current target. Dropped rows and
+columns take no space. A dropped column keeps its manual width and styles for when it returns.
+
+- A cell uses a top position if friendly is bound, a bottom position if any of the three target casts is
+  bound, and a middle position for each global or special entry.
+- A row has a top position if any of its cells does, the same for bottom, so lines align across the row.
+  Friendly sits at the top and the target line at the bottom. Middle entries are centered vertically.
+  A row needs enough height for its fullest cell, and is at least one line high. Usually this is one or
+  two lines; a cell with friendly, target and global casts needs three.
+- A line's width reserves the widest text that could appear on it, including each of the three target
+  casts.
+
+| Mode | Width | Height |
+| --- | --- | --- |
+| Fixed | all cells equal | all cells equal |
+| Dynamic rows | all columns equal | per row |
+| Dynamic columns | per column | all rows equal |
+| Full dynamic | per column | per row |
+| Manual | set per column by the player | per row |
+
+In Fixed mode the size defaults to fitting the largest cell, and the player may set width and height
+instead **(my call)**. In Manual mode, widths are adjusted by dragging column edges while unlocked and by
+number fields in settings **(my call)**. Text that does not fit a set size is truncated with an ellipsis
+**(my call)**.
+
+Spacing follows the same rule as sizing. Dynamic spacing means widths come from the widest text that
+**could** be shown (never what is showing right now), plus padding. Fixed spacing means set widths, as in
+Fixed with entered sizes or Manual. The padding inside cells and the gap between them are settings in
+both cases **(my call)**.
+
+Headers do not follow cell sizing: the row header column is only as wide as it needs, each row header
+only as tall as its row needs, and column headers are one line. Column headers align left, center or
+right; row headers top, center or bottom. Both default to center.
+
+## Style
+
+- Fonts (face, size, outline, shadow) and text colors can be set for: the default; the two kinds of
+  header; each kind of cast (friendly, enemy, friendly dead, enemy dead, global, special); each row; each
+  column; each row-and-column cell.
+- When several apply: cell, then cast kind, then row, then column, then default. Each property (face,
+  size, color and so on) is resolved on its own, and a level may leave it unset. Out of the box only the
+  cast kinds set colors (green, red, gray, gray, purple, white), so clearing one lets row and column
+  colors show.
+- Fonts and textures come from LibSharedMedia.
+- Backgrounds: whole grid, row, column or cell. The most specific one set wins, in the order cell, row,
+  column, grid **(my call)**.
+- Borders are optional.
+- Default look resembles the player's current hand-built grid: no background, shadowed text, gold
+  headers **(my call)**.
+
+## Placement
+
+Drag the grid while unlocked. When locked it cannot be moved and does not take mouse clicks. Position is
+saved. A setting and a slash command show or hide it; `/clickgrid` opens settings **(my call)**.
+
+## Settings storage
+
+- Each character uses either the shared settings or its own. Editing while on shared settings changes them
+  for every character using them.
+- A character can copy another character's settings into its own. This covers appearance, sizing,
+  position and lock.
+- Overrides are per character and are never shared or copied.
+- A character starts on shared settings **(my call)**.
+
+## Left to the builder
+
+- File layout, internal data structures and the settings screen layout.
+- Libraries. Expected: Ace3 (AceDB, AceConfig) and LibSharedMedia **(my call)**; keep their licences.
+- English text only for now **(my call)**.
+
+## Testing
+
+- The Clicked normalizer, macro parser, line placement, target-line choice and layout sizing are plain
+  Lua with no game calls, tested outside the game with luajit.
+- Use realistic fixtures modeled on the shapes above, including the paladin macro.
+- In game: grid matches Clicked; follows a binding added, changed and removed; target line switches for
+  each row of the target table, in and out of combat, including a target dying; no resize on target
+  change; lock lets clicks through; settings sharing and copying across two characters.
+- For local play-testing, link the project into the Forever `Interface/AddOns` folder **(my call)**.
