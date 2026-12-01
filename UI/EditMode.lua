@@ -146,11 +146,7 @@ end
 -- The settings screen may be open while the mode changes from outside it. A frame later, so that a control of
 -- that screen which caused this is finished with first.
 local function redrawSettings()
-  C_Timer.After(0, function()
-    ns.Window.refresh()
-    local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
-    if registry then registry:NotifyChange("ClickGrid") end
-  end)
+  C_Timer.After(0, function() ns.Options.externalChange() end)
 end
 
 local function release(zone)

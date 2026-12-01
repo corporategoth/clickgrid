@@ -3,7 +3,12 @@
 local addonName, ns = ...
 
 local ADDON_EVENTS = {
-  "SPELLS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LOGIN", "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED",
+  "SPELLS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "PLAYER_LOGIN",
+  "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED",
+}
+-- Events after which everything is drawn again.
+local REDRAW = {
+  SPELLS_CHANGED = true, PLAYER_EQUIPMENT_CHANGED = true, UI_SCALE_CHANGED = true, DISPLAY_SIZE_CHANGED = true,
 }
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_FACTION" }
 
@@ -146,7 +151,7 @@ SlashCmdList.CLICKGRID = function(message)
   if command == "edit" then return ns.EditMode.toggle() end
   if COMMANDS[command] then
     COMMANDS[command](ns.settings())
-    ns.Window.refresh()
+    ns.Options.externalChange()
     return ns.Refresh()
   end
   if command ~= "" then say("commands: show, hide, lock, unlock, edit, debug; or no command for settings") return end
@@ -179,7 +184,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     ns.Options.register()
     for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
     ns.Refresh()
-  elseif event == "SPELLS_CHANGED" or event == "PLAYER_EQUIPMENT_CHANGED" then
+  elseif REDRAW[event] then
     ns.Refresh()
   elseif success ~= false then
     -- Only data we asked for matters; other addons load plenty. A failed load is not asked for again right away.

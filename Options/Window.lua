@@ -23,6 +23,7 @@ end
 -- Draws the current settings. Ace3 redraws by itself after a change made in the window, but not after other changes.
 function Window.refresh()
   if not frame or not frame:IsShown() then return end
+  ns.Options.closeColorPicker()
   fit()
   LibStub("AceConfigDialog-3.0"):Open("ClickGrid", Window.container)
   fit()
@@ -84,6 +85,7 @@ local function create()
   -- Also runs when the whole interface comes back after being hidden.
   frame:SetScript("OnShow", Window.refresh)
   frame:SetScript("OnHide", function()
+    ns.Options.closeColorPicker()
     gui():ClearFocus()
     Window.container:ReleaseChildren()
   end)

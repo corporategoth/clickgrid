@@ -79,6 +79,11 @@ function Layout.compute(model, cfg, measure)
         count = math.max(count, (top and 1 or 0) + (bottom and 1 or 0) + middle)
       end
     end
+    -- A row with nothing in it is still a line high.
+    if tallest == 0 then
+      local _, hh = measure("", "friend", button, model.cols[1])
+      tallest = hh
+    end
     if anyTop and anyBottom then count = math.max(count, 2) end
     lineH[button] = tallest
     rowH[button] = math.max(count * tallest + 2 * padding, rowHeaderH[button] or 0)

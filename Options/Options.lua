@@ -13,11 +13,25 @@ local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "global", "sp
 local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
 local INHERIT = "inherit"
 local FONT_ITEM, FONT_BOX = "ClickGridFontItem", "ClickGridFontDropdown"
+local LIVE_BOX = "ClickGridLiveEditBox"
 
 local function S() return ns.settings() end
 
+-- After a change made in the settings screen only the grid needs redrawing: AceConfig redraws the screen itself, at
+-- the moments that are safe. A notice from here would rebuild the page in the middle of a color or slider drag.
 local function changed()
   ns.Refresh()
+end
+
+-- An open color picker still points at the control that opened it, which a redraw gives to another setting.
+function Options.closeColorPicker()
+  if ColorPickerFrame and ColorPickerFrame.IsShown and ColorPickerFrame:IsShown() then ColorPickerFrame:Hide() end
+end
+
+-- For changes made outside the settings screen (commands, edit mode), which it cannot know about.
+function Options.externalChange()
+  Options.closeColorPicker()
+  if ns.Window then ns.Window.refresh() end
   local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
   if registry then registry:NotifyChange("ClickGrid") end
 end
@@ -193,10 +207,29 @@ local function previewing(widget)
   return widget
 end
 
+-- Ace3's edit box saves only on Enter or its own button, so a click elsewhere on the page would lose what was typed
+-- for a label. This one passes every keystroke on, without saving or redrawing anything.
+local function registerLiveBox(gui)
+  local construct = gui.WidgetRegistry["EditBox"]
+  if not construct or gui:GetWidgetVersion(LIVE_BOX) then return end
+  gui:RegisterWidgetType(LIVE_BOX, function()
+    local widget = construct()
+    widget.type = LIVE_BOX
+    local fire = widget.Fire
+    widget.Fire = function(self, event, ...)
+      if event == "OnTextChanged" then Options.typed(...) end
+      return fire(self, event, ...)
+    end
+    return widget
+  end, 1)
+end
+
 -- Two Ace3 widget types for the font setting: the entries in the open list, and the closed box.
 function Options.registerWidgets()
   local gui = LibStub and LibStub("AceGUI-3.0", true)
-  if not gui or gui:GetWidgetVersion(FONT_ITEM) then return end
+  if not gui then return end
+  registerLiveBox(gui)
+  if gui:GetWidgetVersion(FONT_ITEM) then return end
   for kind, base in pairs({ [FONT_ITEM] = "Dropdown-Item-Toggle", [FONT_BOX] = "Dropdown" }) do
     local construct = gui.WidgetRegistry[base]
     if construct then
@@ -253,6 +286,12 @@ local function color(name, read, write, extra)
   return option("color", name, extra)
 end
 
+-- Marks a control disabled while it would have no effect.
+local function onlyWhen(applies, control)
+  control.disabled = function() return not applies() end
+  return control
+end
+
 local function group(name, args)
   return option("group", name, { args = args })
 end
@@ -278,13 +317,15 @@ local function generalPage()
       function(v) S().dropEmpty = v end, { width = "double" }),
     unlearned = choice("Unlearned spells", { hide = "Hide", dim = "Show dimmed" },
       function() return S().unlearned end, function(v) S().unlearned = v end),
-    unlearnedAlpha = slider("Unlearned opacity", 0.1, 0.9, 0.05,
-      function() return S().unlearnedAlpha end, function(v) S().unlearnedAlpha = v end),
+    unlearnedAlpha = onlyWhen(function() return S().unlearned == "dim" end,
+      slider("Unlearned opacity", 0.1, 0.9, 0.05,
+      function() return S().unlearnedAlpha end, function(v) S().unlearnedAlpha = v end)),
     dimHeader = option("header", "Dim casts you cannot use right now"),
     dimEnabled = toggle("Enable", function() return S().dimUnusable.enabled end,
       function(v) S().dimUnusable.enabled = v end),
-    dimAlpha = slider("Dimmed cast opacity", 0.1, 0.9, 0.05, function() return S().dimUnusable.alpha end,
-      function(v) S().dimUnusable.alpha = v end),
+    dimAlpha = onlyWhen(function() return S().dimUnusable.enabled end,
+      slider("Dimmed cast opacity", 0.1, 0.9, 0.05, function() return S().dimUnusable.alpha end,
+      function(v) S().dimUnusable.alpha = v end)),
   }
   for _, reason in ipairs({ { "cooldown", "On cooldown" },
                             { "resource", "Not enough resource", "Not enough mana or other resource." },
@@ -293,6 +334,7 @@ local function generalPage()
     local key = reason[1]
     args["dim_" .. key] = toggle(reason[2], function() return S().dimUnusable[key] end,
       function(v) S().dimUnusable[key] = v end, { desc = reason[3] })
+    onlyWhen(function() return S().dimUnusable.enabled end, args["dim_" .. key])
   end
   args.sharingHeader = option("header", "Sharing")
   args.useShared = toggle("Use shared settings", function() return ns.db.chars[ns.charKey].useShared end,
@@ -326,16 +368,20 @@ local function layoutPage()
       function() return S().headers.col end, function(v) S().headers.col = v end),
     cellAlign = choice("Cell alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
       function() return S().cellAlign end, function(v) S().cellAlign = v end),
-    colAlign = choice("Column header alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
-      function() return S().headerAlign.col end, function(v) S().headerAlign.col = v end),
-    rowAlign = choice("Row header alignment", { TOP = "Top", MIDDLE = "Center", BOTTOM = "Bottom" },
-      function() return S().headerAlign.row end, function(v) S().headerAlign.row = v end),
+    colAlign = onlyWhen(function() return S().headers.col ~= "none" end,
+      choice("Column header alignment", { LEFT = "Left", CENTER = "Center", RIGHT = "Right" },
+      function() return S().headerAlign.col end, function(v) S().headerAlign.col = v end)),
+    rowAlign = onlyWhen(function() return S().headers.row ~= "none" end,
+      choice("Row header alignment", { TOP = "Top", MIDDLE = "Center", BOTTOM = "Bottom" },
+      function() return S().headerAlign.row end, function(v) S().headerAlign.row = v end)),
     display = choice("Show casts as", { name = "Name", icon = "Icon", both = "Icon and name" },
       function() return S().castDisplay end, function(v) S().castDisplay = v end),
-    iconSize = slider("Icon size", 0, 64, 1, function() return S().iconSize end,
-      function(v) S().iconSize = v end, { desc = "0 matches the font size." }),
-    iconBorder = toggle("Color icon borders", function() return S().iconBorder end,
-      function(v) S().iconBorder = v end, { desc = "Border each cast's icon in its line's color." }),
+    iconSize = onlyWhen(function() return S().castDisplay ~= "name" end,
+      slider("Icon size", 0, 64, 1, function() return S().iconSize end,
+      function(v) S().iconSize = v end, { desc = "0 matches the font size." })),
+    iconBorder = onlyWhen(function() return S().castDisplay ~= "name" end,
+      toggle("Color icon borders", function() return S().iconBorder end,
+      function(v) S().iconBorder = v end, { desc = "Border each cast's icon in its line's color." })),
     widthsHeader = option("header", "Manual column widths (0 = fit); you can also drag column edges while unlocked",
       { hidden = function() return L().mode ~= "manual" end }),
   }
@@ -516,11 +562,14 @@ local function linesPage()
   return box("Lines and border", {
     linesOn = toggle("Show cell lines", function() return S().lines.enabled end,
       function(v) S().lines.enabled = v end),
-    linesColor = color("Line color", function() return S().lines.color end, function(v) S().lines.color = v end),
-    linesThickness = slider("Line thickness", 1, 8, 1, function() return S().lines.thickness end,
-      function(v) S().lines.thickness = v end),
-    linesHeaders = toggle("Box the headers too", function() return S().lines.headers end,
-      function(v) S().lines.headers = v end, { desc = "Off: the lines and the border surround only the cells." }),
+    linesColor = onlyWhen(function() return S().lines.enabled end,
+      color("Line color", function() return S().lines.color end, function(v) S().lines.color = v end)),
+    linesThickness = onlyWhen(function() return S().lines.enabled end,
+      slider("Line thickness", 1, 8, 1, function() return S().lines.thickness end,
+      function(v) S().lines.thickness = v end)),
+    linesHeaders = onlyWhen(function() return S().lines.enabled or S().border.enabled end,
+      toggle("Box the headers too", function() return S().lines.headers end,
+      function(v) S().lines.headers = v end, { desc = "Off: the lines and the border surround only the cells." })),
     borderHeader = option("header", "Border"),
     enabled = toggle("Show a border", function() return border().enabled end, function(v) border().enabled = v end),
     texture = choice("Border style", function()
@@ -532,6 +581,8 @@ local function linesPage()
     borderColor = color("Border color", function() return border().color end, function(v) border().color = v end),
   })
 end
+
+function Options.typed(text) selected.labelText = text or "" end
 
 -- Empties the form, ending any edit.
 local function clearLabelForm()
@@ -575,6 +626,7 @@ local function labelPage()
     line = choice("Line", LINES, function() return selected.labelLine end, function(v) selected.labelLine = v end,
       { sorting = LINE_ORDER }),
     text = option("input", "Text", {
+      dialogControl = LIVE_BOX,
       get = function() return selected.labelText end,
       set = function(_, v) selected.labelText = v or "" end,
     }),

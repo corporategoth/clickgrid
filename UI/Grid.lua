@@ -54,6 +54,17 @@ local function textWidth(text, style)
   return math.ceil(width) + 1
 end
 
+-- A thickness in whole screen pixels, never less than one. A line thinner than a pixel, which one unit is at small
+-- interface scales, can round away to nothing at some positions.
+local function pixels(units)
+  local height
+  if GetPhysicalScreenSize then height = select(2, GetPhysicalScreenSize()) end
+  local scale = frame and frame:GetEffectiveScale()
+  if not height or height <= 0 or not scale or scale <= 0 then return units end
+  local pixel = 768 / height / scale
+  return math.max(1, math.floor(units / pixel + 0.5)) * pixel
+end
+
 local function iconSize(style)
   if settings.iconSize and settings.iconSize > 0 then return settings.iconSize end
   return style.size
@@ -78,7 +89,7 @@ local function compose(text, kind, button, mods, runs)
     end
     if parts.icon then
       local size = iconSize(style)
-      local border = settings.iconBorder and 1 or 0
+      local border = settings.iconBorder and pixels(1) or 0
       segments[#segments + 1] = { icon = parts.icon, w = size + border * 2, size = size, border = border, run = run }
       width = width + size + border * 2
       height = math.max(height, size + border * 2)
@@ -205,7 +216,8 @@ local function drawLine(line, cell, button, mods)
       local top = y + math.floor((line.h - segment.size) / 2)
       local edge
       if segment.border > 0 then
-        edge = drawTexture("edge", newEdge, x, top - 1, segment.size + 2, segment.size + 2)
+        local side = segment.size + 2 * segment.border
+        edge = drawTexture("edge", newEdge, x, top - segment.border, side, side)
         edge:SetColorTexture(unpack(style.color))
         drawn[#drawn + 1] = edge
       end
@@ -228,17 +240,29 @@ local function drawHeader(kind, text, key, x, y, width, height, horizontal, vert
   local mods = kind == "colHeader" and key or nil
   local style = styleOf(kind, button, mods)
   local w, h = measure(text, kind, button, mods)
+  local parts = headerParts(kind, key)
+  -- A header keeps inside its column, which may be set narrower than it: words are cut short, pictures shrink.
+  local size = headerIconSize(style)
+  if parts then
+    local units = 0
+    for _, part in ipairs(parts) do units = units + (part.wide and 2 or 1) end
+    local spacing = SPACING * math.max(#parts - 1, 0)
+    if units > 0 and w > width then
+      size = math.max(math.floor((width - spacing) / units), 1)
+      w, h = units * size + spacing, size
+    end
+  else
+    w = math.min(w, width)
+  end
   if horizontal == "CENTER" then x = x + math.floor((width - w) / 2)
   elseif horizontal == "RIGHT" then x = x + width - w end
   if vertical == "MIDDLE" then y = y + math.floor((height - h) / 2)
   elseif vertical == "BOTTOM" then y = y + height - h end
 
-  local parts = headerParts(kind, key)
   if not parts then
     drawText(text, style, x, y, w, h)
     return
   end
-  local size = headerIconSize(style)
   for _, part in ipairs(parts) do
     local partW = part.wide and size * 2 or size
     local axis = kind == "rowHeader" and "row" or "col"
@@ -329,6 +353,9 @@ local function handle(index)
   mark:SetAllPoints(out)
   mark:SetColorTexture(1, 0.82, 0, 0.5)
   out:SetScript("OnMouseDown", function(self)
+    -- Anchored by its top left corner, the grid grows only to the right of the column being dragged.
+    savePosition()
+    place()
     drag = { mods = self.mods, width = self.columnWidth, start = GetCursorPosition() / frame:GetEffectiveScale() }
   end)
   out:SetScript("OnMouseUp", function() drag = nil end)
@@ -393,10 +420,13 @@ local function drawGear(layout, empty)
   local wanted = settings.gear and not (empty and settings.locked)
   gear:SetShown(wanted)
   gear:EnableMouse(wanted)
+  local size = math.min(GEAR_SIZE, layout.rowHeaderW, layout.colHeaderH)
+  local outside = wanted and size < GEAR_SMALLEST
+  -- A gear outside the grid is kept on screen along with it.
+  if frame.SetClampRectInsets then frame:SetClampRectInsets(outside and -GEAR_SIZE or 0, 0, 0, 0) end
   if not wanted then return end
   gear:ClearAllPoints()
-  local size = math.min(GEAR_SIZE, layout.rowHeaderW, layout.colHeaderH)
-  if size >= GEAR_SMALLEST then
+  if not outside then
     gear:SetSize(size, size)
     gear:SetPoint("TOPLEFT", frame, "TOPLEFT", MARGIN + math.floor((layout.rowHeaderW - size) / 2),
                   -(MARGIN + math.floor((layout.colHeaderH - size) / 2)))
@@ -485,7 +515,7 @@ end
 -- One line through the middle of every gap between neighbors, across the whole of the boxed part.
 local function drawRules(model, layout)
   local left, top = boxed(model, layout)
-  local thickness, gap = settings.lines.thickness, settings.layout.gap
+  local thickness, gap = pixels(settings.lines.thickness), settings.layout.gap
   local function before(start) return math.floor(start - (gap + thickness) / 2) end
   for index, mods in ipairs(model.cols) do
     local x = layout.cols[mods].x

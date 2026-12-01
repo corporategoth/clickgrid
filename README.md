@@ -79,7 +79,7 @@ python3 tools/check
 [docs/behavior.md](docs/behavior.md) says what the addon does in detail, and [docs/dev/](docs/dev/) how it is built.
 `tests/wow.lua` is a small fake of the game API; it cannot prove behavior in the real game.
 
-## Licences
+## Licenses
 
 ClickGrid is under the MIT + Attribution license in `LICENSE`, copyright Preston A. Elder. `Core/Castable.lua`, `UI/Game.lua` and `UI/Castable.lua` adapt
 Rotation Master code (MIT + Attribution). `Libs/` holds Ace3 (see `Libs/Ace3-LICENSE.txt`) and LibSharedMedia-3.0
