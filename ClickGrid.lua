@@ -71,6 +71,9 @@ local function debugText()
       e.unknown and " (unlearned)" or "",
       e.ref and string.format(" [%s %s]", e.ref.type, tostring(e.ref.id)) or "")
   end
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "Text placement:"
+  for _, line in ipairs(ns.Grid.describe()) do lines[#lines + 1] = line end
   return table.concat(lines, "\n")
 end
 

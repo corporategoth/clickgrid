@@ -55,6 +55,8 @@ function Object:GetWidth() return self.width or 0 end
 function Object:SetHeight(hh) self.height = hh end
 function Object:GetHeight() return self.height or 0 end
 function Object:SetSize(w, hh) self.width, self.height = w, hh end
+function Object:SetJustifyH(value) self.justifyH = value end
+function Object:GetJustifyH() return self.justifyH or "CENTER" end
 function Object:GetStringWidth() return math.floor(#(self.text or "") * (self.fontSize or 12) / 2) end
 function Object:GetUnboundedStringWidth() return self:GetStringWidth() end
 function Object:GetStringHeight() return self.fontSize or 12 end

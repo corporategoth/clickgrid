@@ -219,6 +219,10 @@ local function drawLine(line, cell, button, mods, blocks)
       w = scale < 1 and math.max(math.floor(segment.w * scale), 1) or segment.w
       local fs = drawText(segment.text, style, x, y, w, line.h)
       drawn[#drawn + 1] = fs
+      Grid.placed[#Grid.placed + 1] = {
+        object = fs, slot = ns.Keys.slot(button, mods), kind = line.kind, text = segment.text,
+        offset = x - cell.x, box = w, cell = cell.w,
+      }
       casts[#casts + 1] = { object = fs, run = segment.run, kind = line.kind, button = button, mods = mods }
     elseif segment.separator then
       drawn[#drawn + 1] = drawText(segment.separator, style, x, y, w, line.h)
@@ -381,6 +385,23 @@ local function create()
   placeholder = frame:CreateFontString(nil, "OVERLAY")
 end
 
+-- Where each cast's text went, with what the game itself reports for it. For /clickgrid debug.
+function Grid.describe()
+  if not settings then return {} end
+  local lines = {}
+  for _, item in ipairs(Grid.placed) do
+    lines[#lines + 1] = string.format("  %s %s %s: offset %d, box %d, drawn text %s, cell %d, justify %s",
+      item.slot, item.kind, item.text, item.offset, item.box, tostring(item.object:GetStringWidth()), item.cell,
+      tostring(item.object:GetJustifyH()))
+  end
+  table.sort(lines)
+  table.insert(lines, 1, string.format("  cell alignment = %s, casts shown as = %s, sizing = %s",
+    tostring(settings.cellAlign), tostring(settings.castDisplay), tostring(settings.layout.mode)))
+  return lines
+end
+
+Grid.placed = {}
+
 function Grid.applyLock(locked)
   if not frame then return end
   frame:EnableMouse(not locked)
@@ -398,6 +419,7 @@ function Grid.rebuild(model, newSettings)
   if not frame then create() end
   releaseAll()
   casts, targeted = {}, {}
+  Grid.placed = {}
 
   local rowNames, colNames = {}, {}
   for _, button in ipairs(model.rows) do rowNames[button] = ns.Keys.buttonName(button, settings.buttonNames) end

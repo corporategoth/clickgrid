@@ -321,3 +321,12 @@ test("icons form a straight column under every alignment", function()
     h.eq({ align, #found, #values(found, "left") }, { align, 3, 1 })
   end
 end)
+
+test("debug reports the alignment and where each cast text is", function()
+  local w = mixed()
+  w.env.SlashCmdList.CLICKGRID("debug")
+  local text = w.ns.debugBox.text
+  h.eq(text:find("cell alignment = LEFT, casts shown as = name, sizing = full", 1, true) ~= nil, true)
+  h.eq(text:find("A much longer enemy spell: offset 4, box ", 1, true) ~= nil, true)
+  h.eq(text:match("Medium name: offset 4, box %d+, drawn text [%d%.]+, cell %d+, justify LEFT") ~= nil, true)
+end)
