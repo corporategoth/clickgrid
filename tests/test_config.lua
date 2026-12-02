@@ -62,3 +62,16 @@ test("right-click is switched off once for settings from before, and a later cho
   Config.init(db, "A")
   h.eq(db.shared.rightClick, "unlocked")
 end)
+
+test("the grid shows always, only in combat or only out of it, and a window or edit mode keeps it in view", function()
+  local function when(showWhen, inCombat, forced, shown)
+    return Config.visible({ shown = shown ~= false, showWhen = showWhen }, inCombat, forced)
+  end
+  h.eq(Config.defaults().showWhen, "always")
+  h.eq({ when("always", true), when("always", false), when(nil, true) }, { true, true, true })
+  h.eq({ when("combat", true), when("combat", false) }, { true, false })
+  h.eq({ when("nocombat", true), when("nocombat", false) }, { false, true })
+  h.eq({ when("combat", false, true), when("nocombat", true, true) }, { true, true })
+  h.eq({ when("always", false, true, false), when("combat", true, true, false) }, { false, false })
+  h.eq(when("nonsense", true), true)
+end)

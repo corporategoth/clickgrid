@@ -170,6 +170,15 @@ targetEvents:SetScript("OnEvent", function()
   if loggedIn and ns.Grid.frame then updateTarget() end
 end)
 
+-- Entering and leaving combat only show or hide the grid.
+local combatEvents = CreateFrame("Frame")
+combatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+combatEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+combatEvents:SetScript("OnEvent", function(_, event)
+  ns.Grid.inCombat = event == "PLAYER_REGEN_DISABLED"
+  if loggedIn then ns.Grid.applyVisibility() end
+end)
+
 events:SetScript("OnEvent", function(_, event, arg, success)
   if event == "ADDON_LOADED" then
     if arg ~= addonName then return end
@@ -181,6 +190,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     ns.charKey = key
     ns.Config.init(ns.db, key, oldKey)
     loggedIn = true
+    ns.Grid.inCombat = InCombatLockdown() and true or false
     ns.Options.register()
     for _, source in ipairs(ns.sources) do source.onChange(ns.Refresh) end
     ns.Refresh()

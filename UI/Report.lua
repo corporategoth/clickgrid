@@ -23,7 +23,7 @@ function Report.describe(settings, overrides)
   local lines = { "", "Versions and screen:",
     string.format("  ClickGrid %s, Clicked %s", metadata("ClickGrid"), metadata("Clicked")), screen(),
     "", "Settings that change what is shown:",
-    string.format("  unlearned = %s, dimming = %s, drop empty = %s, shared settings = %s", tostring(settings.unlearned),
+    string.format("  shown = %s (%s), unlearned = %s, dimming = %s, drop empty = %s, shared settings = %s", yes(settings.shown), tostring(settings.showWhen), tostring(settings.unlearned),
       settings.dimUnusable.enabled and "on" or "off", yes(settings.dropEmpty),
       yes(ns.db.chars[ns.charKey].useShared)),
     "", "Your typed labels:" }

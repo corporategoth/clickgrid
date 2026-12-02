@@ -83,8 +83,12 @@ local function create()
 
   frame:SetScript("OnSizeChanged", function() fit() end)
   -- Also runs when the whole interface comes back after being hidden.
-  frame:SetScript("OnShow", Window.refresh)
+  frame:SetScript("OnShow", function()
+    Window.refresh()
+    ns.Grid.applyVisibility()
+  end)
   frame:SetScript("OnHide", function()
+    ns.Grid.applyVisibility()
     ns.Options.closeColorPicker()
     gui():ClearFocus()
     Window.container:ReleaseChildren()
@@ -93,12 +97,18 @@ local function create()
   if UISpecialFrames then table.insert(UISpecialFrames, NAME) end
 end
 
+function Window.isOpen()
+  return frame ~= nil and frame:IsShown()
+end
+
 function Window.open()
   if not frame then create() end
   frame:Show()
   Window.refresh()
+  ns.Grid.applyVisibility()
 end
 
 function Window.close()
   if frame then frame:Hide() end
+  ns.Grid.applyVisibility()
 end

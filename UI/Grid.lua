@@ -622,9 +622,22 @@ function Grid.rebuild(model, newSettings)
   drawGear(layout, empty)
   ns.EditMode.draw()
   Grid.applyLock(settings.locked)
-  frame:SetShown(settings.shown)
+  Grid.applyVisibility()
   applyTarget()
   applyDim()
+end
+
+-- Whether the grid is on screen now. The edit mode and the settings window keep it in view.
+function Grid.visible()
+  local forced = ns.EditMode.active or (ns.Window and ns.Window.isOpen())
+  return ns.Config.visible(settings, Grid.inCombat, forced)
+end
+
+-- Only shows or hides, so entering or leaving combat costs nothing: no rebuild.
+function Grid.applyVisibility()
+  if not frame or not settings then return end
+  frame:SetShown(Grid.visible())
+  ns.Dimmer.apply(settings)
 end
 
 -- Only shows and hides: nothing is measured or moved when the target changes.

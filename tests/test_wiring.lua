@@ -164,3 +164,35 @@ test("hidden cooldown numbers never dim, and the debug box does not print hidden
   w.env.SlashCmdList.CLICKGRID("debug")
   h.eq(w.ns.debugBox.text:find("UnitCanAttack = (hidden) / true", 1, true) ~= nil, true)
 end)
+
+test("entering and leaving combat shows and hides the grid as chosen, without a rebuild", function()
+  local w = started({ spell("BUTTON5", "Blink") })
+  local frame = w.ns.Grid.frame
+  local function shown() return frame:IsShown() end
+  w.ns.settings().showWhen = "combat"
+  w.ns.Refresh(); w.flush()
+  h.eq(shown(), false)
+  w.inCombat = true
+  w.fire("PLAYER_REGEN_DISABLED")
+  h.eq(shown(), true)
+  w.inCombat = false
+  w.fire("PLAYER_REGEN_ENABLED")
+  h.eq(shown(), false)
+  w.ns.settings().showWhen = "nocombat"
+  w.ns.Refresh(); w.flush()
+  h.eq(shown(), true)
+  local layout = w.ns.Grid.layout
+  w.inCombat = true
+  w.fire("PLAYER_REGEN_DISABLED")
+  h.eq(shown(), false)
+  h.eq(w.ns.Grid.layout == layout, true)
+end)
+
+test("a login in combat is respected", function()
+  local w = Wow.new{ bindings = { spell("BUTTON5", "Blink") } }
+  w.inCombat = true
+  w.login()
+  w.ns.settings().showWhen = "nocombat"
+  w.ns.Refresh(); w.flush()
+  h.eq(w.ns.Grid.frame:IsShown(), false)
+end)

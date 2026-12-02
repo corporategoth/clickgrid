@@ -40,7 +40,7 @@ function Config.defaults()
     gear = true, rightClick = "off",
     lines = { enabled = false, color = { 1, 1, 1, 0.5 }, thickness = 1, headers = true },
     headerIcons = { row = {}, col = {}, rows = {}, cols = {} },
-    dropEmpty = true, locked = false, shown = true,
+    dropEmpty = true, locked = false, shown = true, showWhen = "always",
     position = { point = "CENTER", x = 0, y = 0 },
   }
 end
@@ -116,6 +116,16 @@ function Config.init(db, charKey, oldKey)
   if char.own then fill(char.own, Config.defaults()) end
   db.chars[charKey] = char
   return db
+end
+
+-- Whether the grid is on screen: switched on, and allowed in this combat state. Something that needs the grid in view
+-- (moving it, the settings window) passes `forced`, so an "only in combat" grid can still be placed.
+function Config.visible(settings, inCombat, forced)
+  if not settings.shown then return false end
+  if forced then return true end
+  if settings.showWhen == "combat" then return inCombat == true end
+  if settings.showWhen == "nocombat" then return inCombat ~= true end
+  return true
 end
 
 function Config.get(db, charKey)

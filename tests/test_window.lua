@@ -109,3 +109,14 @@ test("the window's edit check box turns edit mode on, keeps the window, and foll
   h.eq(w.libraryErrors, {})
   h.eq({ w.ns.EditMode.active, box():GetValue() and true or false }, { false, false })
 end)
+
+test("an only-in-combat grid is in view while the settings window is open", function()
+  local w, Window = started()
+  w.ns.settings().showWhen = "combat"
+  w.ns.Refresh(); w.flush()
+  h.eq(w.ns.Grid.frame:IsShown(), false)
+  w.ns.Options.open(); w.flush()
+  h.eq({ Window.isOpen(), w.ns.Grid.frame:IsShown() }, { true, true })
+  Window.close(); w.flush()
+  h.eq({ Window.isOpen(), w.ns.Grid.frame:IsShown() }, { false, false })
+end)

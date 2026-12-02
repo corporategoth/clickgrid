@@ -125,7 +125,7 @@ end
 -- Called after every rebuild. With the option off, or the grid hidden, nothing is registered or polled.
 function Dimmer.apply(settings)
   options = settings.dimUnusable
-  local wanted = options.enabled and settings.shown
+  local wanted = options.enabled and ns.Grid.visible()
   if wanted and not enabled then
     enabled = true
     frame = frame or CreateFrame("Frame")

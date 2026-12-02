@@ -303,7 +303,11 @@ end
 
 local function generalPage()
   local args = {
-    shown = toggle("Show the grid", function() return S().shown end, function(v) S().shown = v end),
+    shown = toggle("Enable the grid", function() return S().shown end, function(v) S().shown = v end),
+    showWhen = choice("Show the grid",
+      { always = "Always", combat = "Only in combat", nocombat = "Only out of combat" },
+      function() return S().showWhen end, function(v) S().showWhen = v end,
+      { desc = "While this window is open, or in edit mode, the grid stays in view so that you can place it." }),
     locked = toggle("Lock position", function() return S().locked end, function(v) S().locked = v end),
     gear = toggle("Show settings gear", function() return S().gear end,
       function(v) S().gear = v end, { desc = "A gear at the grid's top left that opens these settings." }),

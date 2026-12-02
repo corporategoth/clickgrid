@@ -164,6 +164,13 @@ dead cast. So check death first: a dead target is an enemy if it is not friendly
 target dies or is revived or changes faction. Only the selected target counts, not the mouseover. If a
 needed value is unreadable, the target line is blank.
 
+### When the grid is shown
+
+"Enable the grid" turns it off entirely. With it on, "Show the grid" picks Always, Only in combat or Only out of
+combat. Entering or leaving combat only shows or hides the grid: nothing is measured, rebuilt or moved, and the
+dimming checks pause while it is hidden. The grid stays in view regardless while the settings window is open or
+order editing is on, so a grid set to "only in combat" can still be placed. A login in combat counts as in combat.
+
 ### Where a spell or item goes
 
 | Unit frame side | Other side | Lines |
