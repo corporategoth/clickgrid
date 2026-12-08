@@ -7,6 +7,7 @@
 ## X-License: MIT + Attribution
 ## X-Curse-Project-ID: 1861541
 ## X-Wago-ID: QN5JRO6B
+## X-WoWI-ID: 27371
 ## OptionalDeps: Clicked, Clique
 ## SavedVariables: ClickGridDB
 ## Category: Action Bars
