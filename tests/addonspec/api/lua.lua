@@ -25,18 +25,37 @@ put("xpcall", function(fn, handler, ...)
   return xpcall(function() return fn(unpack(args, 1, count)) end, handler)
 end)
 
--- setfenv and getfenv work, with the game environment standing for the global one.
-put("setfenv", setfenv)
+-- setfenv and getfenv work, with the game environment standing for the global one. The raw setfenv would reach the
+-- library's own functions further up the stack, and with them the host.
+put("setfenv", function(which, environment)
+  local fn = which
+  if type(which) == "number" then
+    if which == 0 then error("setfenv: the thread environment cannot be changed", 2) end
+    fn = debug.getinfo(which + 1, "f").func
+  end
+  if type(fn) ~= "function" or getfenv(fn) == _G then error("setfenv: cannot change that function", 2) end
+  setfenv(fn, environment)
+  return fn
+end)
 put("getfenv", function(which)
   if which == nil or which == 0 or which == 1 then return env end
   local found = type(which) == "function" and getfenv(which) or getfenv(which + 1)
   if found == _G then return env end
   return found
 end)
+-- Source only: compiled chunks can break out of the interpreter, and the game refuses them.
 put("loadstring", function(code, name)
+  if type(code) == "string" and code:byte(1) == 27 then return nil, "binary chunks cannot be loaded" end
   local chunk, problem = loadstring(code, name)
   if chunk then setfenv(chunk, env) end
   return chunk, problem
+end)
+
+env.string.dump = nil
+-- Strings share one metatable with the library itself; hand add-ons a throwaway in its place.
+put("getmetatable", function(value)
+  if type(value) == "string" then return { __index = env.string } end
+  return getmetatable(value)
 end)
 
 for alias, target in pairs({ format = string.format, gsub = string.gsub, strfind = string.find, strsub = string.sub,
@@ -44,7 +63,7 @@ for alias, target in pairs({ format = string.format, gsub = string.gsub, strfind
     strrep = string.rep, strbyte = string.byte, strchar = string.char, gmatch = string.gmatch,
     tinsert = table.insert, tremove = table.remove, tconcat = table.concat, sort = table.sort,
     floor = math.floor, ceil = math.ceil, abs = math.abs, max = math.max, min = math.min, mod = math.fmod,
-    random = math.random, sqrt = math.sqrt, date = os.date, time = os.time, difftime = os.difftime }) do
+    random = math.random, sqrt = math.sqrt, difftime = os.difftime }) do
   put(alias, target)
 end
 

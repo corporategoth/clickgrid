@@ -132,7 +132,10 @@ end
 
 -- Errors the game would report. Handlers after a failing one still run.
 function Client:fail(where, message)
-  self.errors[#self.errors + 1] = where .. ": " .. tostring(message)
+  message = tostring(message)
+  -- Lua skips a metamethod when a userdata meets a number, so the message never names the secret.
+  if message:find("userdata", 1, true) then message = "(a secret value from client:secret?) " .. message end
+  self.errors[#self.errors + 1] = where .. ": " .. message
 end
 
 function Client:call(where, fn, ...)
@@ -164,52 +167,78 @@ function Client:declare_event(name)
   self.customEvents[name] = true
 end
 
--- Runs timers and OnUpdate scripts for `seconds` of game time (0: only what is already due).
+local FRAME, SLACK = 1 / 20, 1e-6
+
+-- Runs timers and OnUpdate scripts for `seconds` of game time (0: only what is already due). Time passes in frames
+-- while any OnUpdate is listening; a timer set with no delay runs in the next frame, not this one.
 function Client:advance(seconds)
   local target = self.clock + (seconds or 0)
   local ran, guard = 0, 0
+  local outer = self.advancing
+  self.advancing = true
   while true do
+    guard = guard + 1
+    if guard > 200000 then error("addonspec: timers never settle (or too long an advance with OnUpdate)", 2) end
     local best
     for index, timer in ipairs(self.timers) do
-      if timer.due <= target and (not best or timer.due < self.timers[best].due
-          or (timer.due == self.timers[best].due and timer.id < self.timers[best].id)) then best = index end
-    end
-    if not best then break end
-    guard = guard + 1
-    if guard > 100000 then error("addonspec: timers never settle (a zero-delay loop?)", 2) end
-    local timer = table.remove(self.timers, best)
-    local step = math.max(timer.due - self.clock, 0)
-    self.clock = math.max(self.clock, timer.due)
-    if step > 0 then self:update(step) end
-    if not timer.cancelled then
-      ran = ran + 1
-      if timer.repeats then
-        timer.repeats = timer.repeats - 1
-        if timer.repeats > 0 then self:schedule(timer, timer.delay) end
+      if timer.due <= target + SLACK and (not best or timer.due < self.timers[best].due - SLACK
+          or (math.abs(timer.due - self.timers[best].due) <= SLACK and timer.id < self.timers[best].id)) then
+        best = index
       end
-      self:call("timer", timer.fn, timer.handle)
+    end
+    local due = best and math.max(self.timers[best].due, self.clock) or target
+    if self:updating() and due - self.clock > FRAME + SLACK then
+      self.clock = self.clock + FRAME
+      self:update(FRAME)
+    elseif best then
+      local timer = table.remove(self.timers, best)
+      local step = due - self.clock
+      if step > SLACK then
+        self.clock = due
+        self:update(step)
+      end
+      if not timer.cancelled then
+        ran = ran + 1
+        if timer.repeats then
+          timer.repeats = timer.repeats - 1
+          if timer.repeats > 0 then self:schedule(timer, timer.delay, timer.due) end
+        end
+        self:call("timer", timer.fn, timer.handle)
+      end
+    else
+      break
     end
   end
-  if target > self.clock then
+  if target - self.clock > SLACK then
     local step = target - self.clock
     self.clock = target
     self:update(step)
   end
+  self.advancing = outer
   return ran
 end
 
 function Client:flush() return self:advance(0) end
 
-function Client:schedule(timer, delay)
+-- from: when the delay starts (a ticker counts from when it was due, so it does not drift).
+function Client:schedule(timer, delay, from)
   self.timerId = self.timerId + 1
-  -- A zero-length ticker still has to let time pass.
-  timer.id, timer.delay, timer.due = self.timerId, delay, self.clock + delay
+  timer.id, timer.delay, timer.due = self.timerId, delay, (from or self.clock) + delay
   self.timers[#self.timers + 1] = timer
+end
+
+function Client:updating()
+  for _, frame in ipairs(self.objects) do
+    if frame._scripts.OnUpdate and frame.IsVisible and frame:IsVisible() then return true end
+  end
+  return false
 end
 
 function Client:update(elapsed)
   for _, frame in ipairs(self.objects) do
-    if frame._scripts.OnUpdate and frame:IsVisible() then self:call("OnUpdate", frame._scripts.OnUpdate, frame, elapsed) end
+    if frame._scripts.OnUpdate and frame.IsVisible and frame:IsVisible() then
+      self:call("OnUpdate", frame._scripts.OnUpdate, frame, elapsed)
+    end
   end
 end
 
@@ -263,7 +292,7 @@ end
 
 local M = {}
 
--- options: edition (required), strict (calling an API with no behavior is an error), locale.
+-- options: edition (required), strict (calling an API with no behavior is an error), locale, every_spell.
 function M.new(options)
   options = options or {}
   local edition = Editions[options.edition or ""]
@@ -272,9 +301,9 @@ function M.new(options)
   end
   local self = setmetatable({
     edition = edition, surface = Surface.get(root, edition.name), strict = options.strict == true,
-    locale = options.locale or "enUS", removed = {}, unmocked = {}, errors = {}, printed = {}, objects = {},
+    locale = options.locale or "enUS", everySpell = options.every_spell == true, removed = {}, unmocked = {}, errors = {}, printed = {}, objects = {},
     timers = {}, timerId = 0, clock = 1000, inCombat = false, secrets = setmetatable({}, { __mode = "k" }),
-    customEvents = {}, addons = {}, addonOrder = {}, blocked = {},
+    customEvents = {}, addons = {}, addonOrder = {}, addonPaths = {}, blocked = {},
   }, Client)
   self.env = makeEnv(self)
   for _, file in ipairs({ "api/lua.lua", "api/system.lua", "api/units.lua", "api/spells.lua", "widgets.lua",

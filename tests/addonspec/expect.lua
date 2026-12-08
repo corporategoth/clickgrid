@@ -60,11 +60,28 @@ local checks = {
   to_have_length = { function(a, b) return #a == b end, "to have length" },
 }
 
+-- Matchers that compare with something need it given, and some need a particular kind of value, in both directions:
+-- without that, `expect(nil):not_to_match("x")` would pass.
+local NEEDS = { to_be = true, to_equal = true, to_contain = true, to_match = true, to_have_length = true }
+local function suits(name, actual)
+  if name == "to_contain" then return type(actual) == "string" or type(actual) == "table" end
+  if name == "to_match" then return type(actual) == "string" end
+  if name == "to_have_length" then return type(actual) == "string" or type(actual) == "table" end
+  return true
+end
+
 function E.expect(actual)
   local out = {}
+  local function colon(self)
+    if self ~= out then error("call matchers with a colon: expect(x):to_be(y)", 3) end
+  end
   for name, check in pairs(checks) do
     for _, negated in ipairs({ false, true }) do
-      out[(negated and "not_" or "") .. name] = function(_, expected)
+      out[(negated and "not_" or "") .. name] = function(self, ...)
+        colon(self)
+        local expected = ...
+        if NEEDS[name] and select("#", ...) == 0 then error(name .. " needs the expected value", 2) end
+        if not suits(name, actual) then error(name .. " cannot be asked of " .. show(actual), 2) end
         if check[1](actual, expected) == negated then
           local wants = (negated and "not " or "") .. check[2]
           local tail = (name == "to_be_nil" or name:match("to_be_t") or name == "to_be_false") and ""
@@ -75,14 +92,21 @@ function E.expect(actual)
     end
   end
   -- expect(fn):to_error("part of the message")
-  function out:to_error(part)
+  function out.to_error(self, part)
+    colon(self)
+    if type(actual) ~= "function" then error("to_error needs a function, got " .. show(actual), 2) end
     local ok, problem = pcall(actual)
     if ok then error("expected an error" .. (part and (" containing " .. show(part)) or ""), 2) end
     if part and not tostring(problem):find(part, 1, true) then
       error("expected an error containing " .. show(part) .. ", got " .. show(tostring(problem)), 2)
     end
   end
-  return out
+  return setmetatable(out, { __index = function(_, name)
+    local names = { "to_error" }
+    for known in pairs(checks) do names[#names + 1] = known end
+    table.sort(names)
+    error("no matcher " .. tostring(name) .. "; there are " .. table.concat(names, ", ") .. " (and not_...)", 2)
+  end })
 end
 
 return E

@@ -9,7 +9,7 @@ local function bind(key, spell, ...)
   return { key = key, type = "spell", spell = spell, sets = sets }
 end
 
-local function started(bindings, setup)
+local function started(bindings, saved)
   local wow = spec.client{ edition = "forever" }
   wow:add_spell{ name = "Healing Wave", helpful = true }
   wow:add_spell{ name = "Lightning Bolt", harmful = true }
@@ -17,8 +17,7 @@ local function started(bindings, setup)
   wow:global("Clique", { db = { profile = { bindings = bindings or {
     bind("BUTTON1", "Healing Wave", "default"), bind("BUTTON3", "Chain Heal", "default"),
     bind("BUTTON2", "Lightning Bolt", "default") } } }, RegisterMessage = function() end })
-  if setup then setup(wow) end
-  local addon = wow:load_addon(".", { name = "ClickGrid" })
+  local addon = wow:load_addon(".", { name = "ClickGrid", saved = saved })
   wow:login()
   return wow, addon.namespace
 end
@@ -58,6 +57,7 @@ describe("ClickGrid in a fake Forever client", function()
     local wow = started()
     local left = {}
     for _, text in ipairs({ "Healing Wave", "Chain Heal" }) do left[#left + 1] = wow:find({ text = text }):GetLeft() end
+    expect(left[1] > 0):to_be_true()
     expect(left[1]):to_be(left[2])
   end)
 
@@ -71,24 +71,28 @@ describe("ClickGrid in a fake Forever client", function()
     expect(shows(wow, "Healing Wave")):to_be_false()
     wow:combat(true)
     expect(shows(wow, "Healing Wave")):to_be_true()
+    wow:combat(false)
+    expect(shows(wow, "Healing Wave")):to_be_false()
   end)
 
   it("draws every settings tab without an error", function()
     local wow = started()
     wow:slash("/clickgrid")
     wow:flush()
-    for _, tab in ipairs({ "Layout", "Appearance", "Names & labels", "General" }) do
-      wow:click(tab)
+    -- Each tab shows something only it has, so a click that does nothing cannot pass.
+    for _, page in ipairs({ { "Layout", "Edit order on the grid" }, { "Appearance", "Change the text of" },
+        { "Names & labels", "Set label" }, { "General", "Enable the grid" } }) do
+      wow:click(page[1])
       wow:flush()
+      expect(wow:texts()):to_contain(page[2])
     end
-    expect(wow:texts()):to_contain("Enable the grid")
   end)
 
   it("keeps settings across a logout", function()
     local wow = started()
     wow:slash("/clickgrid hide")
     local saved = wow:logout().ClickGridDB
-    local again = started(nil, function(w) w:global("ClickGridDB", saved) end)
+    local again = started(nil, { ClickGridDB = saved })
     expect(shows(again, "Healing Wave")):to_be_false()
   end)
 

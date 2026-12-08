@@ -17,7 +17,12 @@ local function finder(store)
     end
   end
 end
-local spell, item = finder(self.spells), finder(self.items)
+local added, item = finder(self.spells), finder(self.items)
+-- With every_spell, any ID the test did not add is a spell with a made-up name.
+local function spell(which)
+  return added(which) or (self.everySpell and type(which) == "number" and { id = which, name = "Spell " .. which })
+    or nil
+end
 
 local nextId = 900000
 local function add(store, record)

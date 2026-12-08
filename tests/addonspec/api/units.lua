@@ -55,4 +55,15 @@ define("UnitAffectingCombat", function(token)
   if token == "player" then return self.inCombat end
   return field("combat", false)(token)
 end)
+define("UnitFactionGroup", function(token)
+  local unit = self.units[token]
+  if unit then
+    local faction = unit.faction or "Alliance"
+    return faction, faction
+  end
+end)
+define("UnitFullName", function(token)
+  local unit = self.units[token]
+  if unit then return unit.name, self.realm end
+end)
 define("UnitIsPlayer", function(token) return token == "player" or field("isPlayer", false)(token) end)

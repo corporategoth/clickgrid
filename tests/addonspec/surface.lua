@@ -17,7 +17,7 @@ local function load(root, edition)
     "no API data for edition '" .. edition .. "' (addonspec/data)")
   local data = chunk()
   local self = setmetatable({ edition = edition, globals = {}, spaces = {}, events = set(data.events),
-    widgets = {}, enums = data.enums }, Surface)
+    widgets = {}, handlers = {}, enums = data.enums }, Surface)
   for _, list in ipairs({ data.functions, data.framexml }) do
     for name in list:gmatch("%S+") do
       local space, member = name:match("^([%w_]+)%.([%w_]+)$")
@@ -30,16 +30,17 @@ local function load(root, edition)
     end
   end
   local raw = data.widgets
-  local function methods(kind, into, seen)
+  local function inherit(kind, field, into, seen)
     local entry = raw[kind]
     if not entry or seen[kind] then return end
     seen[kind] = true
-    for parent in entry[1]:gmatch("%S+") do methods(parent, into, seen) end
-    for name in entry[2]:gmatch("%S+") do into[name] = true end
+    for parent in entry[1]:gmatch("%S+") do inherit(parent, field, into, seen) end
+    for name in (entry[field] or ""):gmatch("%S+") do into[name] = true end
   end
   for kind in pairs(raw) do
-    self.widgets[kind] = {}
-    methods(kind, self.widgets[kind], {})
+    self.widgets[kind], self.handlers[kind] = {}, {}
+    inherit(kind, 2, self.widgets[kind], {})
+    inherit(kind, 3, self.handlers[kind], {})
   end
   return self
 end

@@ -46,6 +46,7 @@ function M.GetDebugName(o) return o._name or o._kind end
 function M.GetParent(o) return o._parent end
 function M.SetParent(o, parent)
   if type(parent) == "string" then parent = env[parent] end
+  local was = o.IsVisible and o:IsVisible()
   if o._parent then
     for i, child in ipairs(o._parent._children) do
       if child == o then table.remove(o._parent._children, i) break end
@@ -53,6 +54,10 @@ function M.SetParent(o, parent)
   end
   o._parent = parent
   if parent then parent._children[#parent._children + 1] = o end
+  if o.IsVisible and o._shown then
+    local is = o:IsVisible()
+    if was and not is then self.announce(o, "OnHide") elseif is and not was then self.announce(o, "OnShow") end
+  end
 end
 local REGIONS = { Texture = true, FontString = true, Line = true, MaskTexture = true }
 local function family(o, regions)
@@ -71,7 +76,14 @@ local function run(o, script, ...)
   if fn then self:call(script, fn, o, ...) end
 end
 
-function M.SetScript(o, script, fn) o._scripts[script] = fn end
+local function has(o, script)
+  local known = self.surface.handlers[o._kind]
+  return not known or next(known) == nil or known[script] == true
+end
+function M.SetScript(o, script, fn)
+  if not has(o, script) then error(o._kind .. ":SetScript(): Doesn't have a \"" .. tostring(script) .. "\" script", 2) end
+  o._scripts[script] = fn
+end
 function M.GetScript(o, script) return o._scripts[script] end
 function M.HookScript(o, script, fn)
   local before = o._scripts[script]
@@ -80,7 +92,7 @@ function M.HookScript(o, script, fn)
     fn(...)
   end
 end
-function M.HasScript() return true end
+function M.HasScript(o, script) return has(o, script) end
 
 local function known(event)
   if not self.surface.events[event] and not self.customEvents[event] then
@@ -120,6 +132,7 @@ local function announce(o, script)
     if child._shown then announce(child, script) end
   end
 end
+self.announce = announce
 function M.Show(o)
   if o._shown then return end
   o._shown = true
@@ -134,6 +147,15 @@ end
 function M.SetShown(o, shown)
   if shown then M.Show(o) else M.Hide(o) end
 end
+
+function M.SetAttribute(o, name, value)
+  o._attributes = o._attributes or {}
+  o._attributes[name] = value
+  run(o, "OnAttributeChanged", name, value)
+end
+function M.GetAttribute(o, name) return o._attributes and o._attributes[name] end
+function M.SetID(o, id) o._id = id end
+function M.GetID(o) return o._id or 0 end
 
 function M.SetAlpha(o, alpha) o._alpha = alpha end
 function M.GetAlpha(o) return o._alpha end
@@ -164,15 +186,23 @@ end
 function M.StartSizing(o) o._sizing = true end
 function M.StopMovingOrSizing(o) o._moving, o._sizing = false, false end
 
+local POINTS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+  BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true }
 function M.SetPoint(o, point, ...)
+  point = type(point) == "string" and point:upper() or point
+  if not POINTS[point] then error("Invalid region point " .. tostring(point), 2) end
   local args, count = { ... }, select("#", ...)
   local relative, relativePoint, x, y = o._parent, point, 0, 0
   if type(args[1]) == "number" then
     x, y = args[1], args[2] or 0
   elseif count > 0 then
     relative = args[1]
-    if type(relative) == "string" then relative = env[relative] end
+    if type(relative) == "string" then
+      if not env[relative] then error("SetPoint: no region named " .. relative, 2) end
+      relative = env[relative]
+    end
     if relative == nil then relative = o._parent end
+    if relative == o then error("SetPoint: a region cannot anchor to itself", 2) end
     if type(args[2]) == "number" then
       x, y = args[2], args[3] or 0
     else
@@ -239,7 +269,19 @@ end
 function M.CreateTexture(o, name) return new("Texture", name, o) end
 function M.CreateMaskTexture(o, name) return new("MaskTexture", name, o) end
 function M.CreateLine(o, name) return new("Line", name, o) end
-function M.CreateFontString(o, name) return new("FontString", name, o) end
+local function useFont(o, font)
+  if type(font) == "string" then font = env[font] end
+  if type(font) == "table" and font._font then
+    o._font, o._fontSize, o._flags = font._font, font._fontSize, font._flags
+  else
+    o._font, o._fontSize, o._flags = "Fonts\\FRIZQT__.TTF", 12, ""
+  end
+end
+function M.CreateFontString(o, name, _, template)
+  local out = new("FontString", name, o)
+  if template then useFont(out, template) end
+  return out
+end
 function M.CreateAnimationGroup(o, name) return new("AnimationGroup", name, o) end
 function M.CreateAnimation(o, kind, name) return new(kind or "Animation", name, o) end
 
@@ -247,6 +289,9 @@ function M.SetText(o, text)
   if o._kind == "Button" or o._kind == "CheckButton" then
     M.GetFontString(o)._text = text
     return
+  end
+  if o._kind == "FontString" and text ~= nil and not o._font and not o._fontObject then
+    error("FontString:SetText(): Font not set", 2)
   end
   o._text = text ~= nil and tostring(text) or nil
   if o._kind == "EditBox" then run(o, "OnTextChanged", false) end
@@ -261,7 +306,11 @@ function M.SetNumber(o, number) M.SetText(o, tostring(number)) end
 function M.GetNumber(o) return tonumber(o._text) or 0 end
 function M.SetFont(o, font, size, flags) o._font, o._fontSize, o._flags = font, size, flags return true end
 function M.GetFont(o) return o._font, o._fontSize, o._flags end
-function M.SetFontObject(o, font) o._fontObject = font end
+function M.SetFontObject(o, font)
+  o._fontObject = font
+  local source = type(font) == "string" and env[font] or font
+  if type(source) == "table" and source._font then o._font, o._fontSize, o._flags = source._font, source._fontSize, source._flags end
+end
 function M.GetFontObject(o) return o._fontObject end
 function M.SetTextColor(o, r, g, b, a) o._color = { r, g, b, a } end
 function M.GetTextColor(o) return unpack(o._color or { 1, 1, 1, 1 }) end
@@ -288,6 +337,18 @@ function M.GetTexCoord(o) return unpack(o._texCoord or { 0, 0, 0, 1, 1, 0, 1, 1 
 function M.SetDesaturated(o, on) o._desaturated = on and true or false end
 function M.IsDesaturated(o) return o._desaturated == true end
 
+function M.AddMaskTexture(o, mask)
+  o._masks = o._masks or {}
+  o._masks[#o._masks + 1] = mask
+end
+function M.RemoveMaskTexture(o, mask)
+  for i, held in ipairs(o._masks or {}) do
+    if held == mask then table.remove(o._masks, i) return end
+  end
+end
+function M.GetNumMaskTextures(o) return o._masks and #o._masks or 0 end
+function M.GetMaskTexture(o, index) return o._masks and o._masks[index] end
+
 local function part(slot)
   return function(o)
     o[slot] = o[slot] or new("Texture", nil, o)
@@ -303,6 +364,7 @@ function M.GetFontString(o)
   if not o._fontString then
     -- A button's label sits in its middle until the add-on moves it.
     o._fontString = new("FontString", nil, o)
+    o._fontString._font, o._fontString._fontSize = "Fonts\\FRIZQT__.TTF", 12
     M.SetPoint(o._fontString, "CENTER", o, "CENTER", 0, 0)
   end
   return o._fontString
@@ -377,6 +439,7 @@ function M.SetBackdropBorderColor(o, r, g, b, a) o._borderColor = { r, g, b, a }
 -- Templates an add-on may inherit: each adds the children the game's template has.
 local function region(parent, kind, suffix, key)
   local child = new(kind, parent._name and (parent._name .. suffix) or nil, parent)
+  if kind == "FontString" then child._font, child._fontSize = "Fonts\\FRIZQT__.TTF", 12 end
   parent[key or suffix] = child
   return child
 end
@@ -431,6 +494,56 @@ local parent = new("Frame", "UIParent")
 parent._height = 768
 parent._width = math.floor(768 * self.screen[1] / self.screen[2])
 new("Frame", "WorldFrame")
+local cluster = new("Frame", "MinimapCluster", parent)
+cluster:SetSize(192, 192)
+cluster:SetPoint("TOPRIGHT")
+local minimap = new("Minimap", "Minimap", cluster)
+minimap:SetSize(140, 140)
+minimap:SetPoint("CENTER")
 new("GameTooltip", "GameTooltip", parent)._shown = false
 local chat = new("Frame", "DEFAULT_CHAT_FRAME", parent)
 chat.AddMessage = function(_, text) self.printed[#self.printed + 1] = tostring(text) end
+
+-- Blizzard's object pools (written in its Lua, so not in the function dumps' behavior).
+local function pool(create, reset)
+  local active, free, count = {}, {}, 0
+  local out = {}
+  function out:Acquire()
+    local object = table.remove(free)
+    local isNew = object == nil
+    if isNew then object = create(self) end
+    active[object], count = true, count + 1
+    return object, isNew
+  end
+  function out:Release(object)
+    if not active[object] then return false end
+    active[object], count = nil, count - 1
+    free[#free + 1] = object
+    if reset then reset(self, object) end
+    return true
+  end
+  function out:ReleaseAll()
+    local all = {}
+    for object in pairs(active) do all[#all + 1] = object end
+    for _, object in ipairs(all) do self:Release(object) end
+  end
+  function out:IsActive(object) return active[object] == true end
+  function out:GetNumActive() return count end
+  function out:EnumerateActive() return pairs(active) end
+  return out
+end
+
+local function hide(_, object)
+  object:Hide()
+  object:ClearAllPoints()
+end
+rawset(env, "CreateObjectPool", function(create, reset) return pool(create, reset) end)
+rawset(env, "CreateFramePool", function(kind, parent, template, reset)
+  return pool(function() return env.CreateFrame(kind, nil, parent, template) end, reset or hide)
+end)
+rawset(env, "CreateTexturePool", function(parent, layer, subLevel, template, reset)
+  return pool(function() return parent:CreateTexture(nil, layer, template, subLevel) end, reset or hide)
+end)
+rawset(env, "CreateFontStringPool", function(parent, layer, subLevel, template, reset)
+  return pool(function() return parent:CreateFontString(nil, layer, template) end, reset or hide)
+end)

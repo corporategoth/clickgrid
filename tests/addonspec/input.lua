@@ -6,6 +6,11 @@ local _, self = ...
 local function shownText(object)
   if object._kind ~= "FontString" and object._kind ~= "EditBox" then return nil end
   if not object._text or object._text == "" or not object:IsVisible() then return nil end
+  local at = object
+  while at do
+    if at._alpha == 0 then return nil end
+    at = at._parent
+  end
   return (object._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
@@ -53,16 +58,29 @@ local function target(client, what)
   return what
 end
 
+-- Whether the frame asked for this button's clicks: only the left one unless RegisterForClicks said otherwise.
+local function takes(object, button)
+  if not object._clicks then return button == "LeftButton" end
+  for _, wanted in ipairs(object._clicks) do
+    if wanted == "AnyUp" or wanted == "AnyDown" or wanted == button .. "Up" or wanted == button .. "Down" then
+      return true
+    end
+  end
+  return false
+end
+
 function self:click(what, button)
   button = button or "LeftButton"
   local object = clickable(target(self, what))
   if not object or not object:IsVisible() then error("addonspec: nothing there reacts to a click", 2) end
+  if object._disabled then error("addonspec: that button is disabled", 2) end
   if object._scripts.OnMouseDown then self:call("OnMouseDown", object._scripts.OnMouseDown, object, button) end
   if object._scripts.OnMouseUp then self:call("OnMouseUp", object._scripts.OnMouseUp, object, button) end
-  if object._scripts.OnClick or object._kind == "CheckButton" then object:Click(button) end
+  if (object._scripts.OnClick or object._kind == "CheckButton") and takes(object, button) then object:Click(button) end
 end
 
 function self:type_into(editbox, text, enter)
+  if not editbox:IsVisible() then error("addonspec: that edit box is not visible", 2) end
   editbox:SetFocus()
   editbox._text = text
   if editbox._scripts.OnTextChanged then self:call("OnTextChanged", editbox._scripts.OnTextChanged, editbox, true) end
@@ -71,15 +89,22 @@ function self:type_into(editbox, text, enter)
   end
 end
 
-function self:hover(what)
-  local object = target(self, what)
-  while object and not object._scripts.OnEnter do object = object._parent end
-  if object then self:call("OnEnter", object._scripts.OnEnter, object) end
+local function listener(client, what, script)
+  local object = target(client, what)
+  while object and not object._scripts[script] do object = object._parent end
   return object
 end
 
-function self:unhover(object)
-  if object._scripts.OnLeave then self:call("OnLeave", object._scripts.OnLeave, object) end
+function self:hover(what)
+  local object = listener(self, what, "OnEnter")
+  if not object then error("addonspec: nothing there has an OnEnter script", 2) end
+  self:call("OnEnter", object._scripts.OnEnter, object)
+  return object
+end
+
+function self:unhover(what)
+  local object = listener(self, what, "OnLeave")
+  if object then self:call("OnLeave", object._scripts.OnLeave, object) end
 end
 
 -- Presses on a frame, moves the cursor by (dx, dy) screen pixels and releases.
@@ -89,10 +114,15 @@ function self:drag(what, dx, dy, button)
   while object and not (object._scripts.OnDragStart or object._scripts.OnMouseDown) do object = object._parent end
   if not object then error("addonspec: nothing there can be dragged", 2) end
   local scripts = object._scripts
+  local registered = false
+  for _, wanted in ipairs(object._drags or {}) do registered = registered or wanted == button end
+  if scripts.OnDragStart and not registered and not scripts.OnMouseDown then
+    error("addonspec: that frame did not RegisterForDrag(\"" .. button .. "\")", 2)
+  end
   if scripts.OnMouseDown then self:call("OnMouseDown", scripts.OnMouseDown, object, button) end
-  if scripts.OnDragStart then self:call("OnDragStart", scripts.OnDragStart, object, button) end
+  if scripts.OnDragStart and registered then self:call("OnDragStart", scripts.OnDragStart, object, button) end
   self.cursor = { self.cursor[1] + dx, self.cursor[2] + dy }
   self:advance(0.05)
-  if scripts.OnDragStop then self:call("OnDragStop", scripts.OnDragStop, object) end
+  if scripts.OnDragStop and registered then self:call("OnDragStop", scripts.OnDragStop, object) end
   if scripts.OnMouseUp then self:call("OnMouseUp", scripts.OnMouseUp, object, button) end
 end
