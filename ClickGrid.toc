@@ -5,6 +5,8 @@
 ## Author: Preston A. Elder
 ## Version: @project-version@
 ## X-License: MIT + Attribution
+## X-Curse-Project-ID: 1861541
+## X-Wago-ID: QN5JRO6B
 ## OptionalDeps: Clicked, Clique
 ## SavedVariables: ClickGridDB
 ## Category: Action Bars
