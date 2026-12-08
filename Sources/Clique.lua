@@ -22,7 +22,8 @@ end
 
 function Source.read()
   local done, result = pcall(function()
-    local spec = ns.Game.call(GetActiveSpecGroup)
+    local info = C_SpecializationInfo
+    local spec = ns.Game.call(info and info.GetActiveSpecGroup or GetActiveSpecGroup)
     return ns.CliqueMap.entries(bindings(), ns.spellEnv, spec)
   end)
   if not done then return nil, "Clique's bindings could not be read: " .. tostring(result) end

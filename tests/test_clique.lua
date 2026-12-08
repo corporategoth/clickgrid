@@ -88,3 +88,9 @@ test("Clique alone draws the grid without complaint and redraws when it says its
   w.flush()
   h.eq({ w.visible().Renew ~= nil, w.visible().Heal }, { true, nil })
 end)
+
+test("the grid follows the active specialization, asked the way Forever offers it", function()
+  local w = clique({ bind("BUTTON5", "Renew", "default", "spec2"), bind("BUTTON5", "Heal", "default", "spec1") },
+    function(w) w.env.C_SpecializationInfo = { GetActiveSpecGroup = function() return 2 end } end)
+  h.eq({ w.visible().Heal, w.visible().Renew ~= nil }, { nil, true })
+end)
