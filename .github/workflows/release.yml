@@ -78,10 +78,13 @@ jobs:
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+          WOWI_UPLOAD_BETA: ${{ vars.WOWI_UPLOAD_BETA }}
         run: |
           set -euo pipefail
           args=(--tag "${TAG}")
           if [ "${DRY_RUN}" = "true" ]; then args+=(--dry-run); fi
+          if [ "${WOWI_UPLOAD_BETA}" = "true" ]; then args+=(--wowi-beta); fi
           python3 tools/release_plan.py "${args[@]}" | tee plan.env
           cat plan.env >> "${GITHUB_OUTPUT}"
       - name: Release notes
@@ -125,6 +128,7 @@ jobs:
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
           PACKAGER_FLAGS: ${{ steps.plan.outputs.packager }}
         run: |
           set -euo pipefail

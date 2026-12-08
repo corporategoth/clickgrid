@@ -50,3 +50,5 @@ the top. Change a binding and the grid follows. ClickGrid only displays: it neve
 ### Feedback
 
 Please include the `/clickgrid debug` report when something in the grid is not what you expected.
+
+[Report an issue](https://github.com/corporategoth/clickgrid/issues) · [Buy me a coffee](https://buymeacoffee.com/corporategoth)

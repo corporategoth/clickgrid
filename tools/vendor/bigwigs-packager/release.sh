@@ -3022,11 +3022,10 @@ upload_wowinterface() {
 				classic) wowi_type="Classic" ;;
 				bcc) wowi_type="TBC-Classic" ;;
 				wrath) wowi_type="WOTLK-Classic" ;;
-				cata|mists) wowi_type="Cata-Classic" ;;
-				titan|forever)
-					echo "WARNING: No WoWInterface game type match for \"$type\", \"$type\" is not supported, ignoring" >&2
-					continue
-					;;
+				cata) wowi_type="Cata-Classic" ;;
+				mists) wowi_type="Mists-Classic" ;;
+				titan) wowi_type="Titan-Classic" ;;
+				forever) wowi_type="Forever" ;;
 				*) wowi_type="Retail"
 			esac
 			IFS=':' read -ra V <<< "${game_type_version[$type]}"
@@ -3037,10 +3036,6 @@ upload_wowinterface() {
 					# use the next highest version (try to avoid testing versions)
 					version=$( echo "$_wowi_versions" | jq -r --arg v "$invalid_version" --arg t "$wowi_type" 'map(select(.game == $t and .id < $v)) | max_by(.id) | .id // empty' )
 					if [[ -z $version ]]; then
-						if [[ $type == "mists" ]]; then # XXX wowi dead, yo
-							wowi_type="Cata-Classic"
-							echo "WARNING: No WoWInterface game type match for \"$type\", using \"$wowi_type\"" >&2
-						fi
 						# just grab the highest version
 						version=$( echo "$_wowi_versions" | jq -r --arg t "$wowi_type" 'map(select(.game == $t)) | max_by(.id) | .id // empty' )
 					fi
@@ -3426,8 +3421,8 @@ if [[ -z $skip_upload && -n $archive && -s $archive ]]; then
 			echo "Uploading to CurseForge failed, aborting uploads." >&2
 			exit 1
 		fi
-		upload_wowinterface || exit_code=1
-		upload_wago || exit_code=1
+		retry upload_wowinterface || exit_code=1
+		retry upload_wago || exit_code=1
 		upload_github || exit_code=1
 	fi
 fi

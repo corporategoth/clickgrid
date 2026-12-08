@@ -49,13 +49,21 @@ class Plan(unittest.TestCase):
         for flag in ('-p 0', '-a 0', '-w 0'):
             self.assertIn(flag, result['packager'])
 
-    def test_wowinterface_is_never_asked_of_the_packager(self):
+    def test_betas_are_marked_and_kept_off_wowinterface_which_has_no_beta_channel(self):
         env = {'CF_API_KEY': 'x', 'WAGO_API_TOKEN': 'x', 'WOWI_API_TOKEN': 'x'}
-        result = release_plan.plan('1.0.0-beta.1', env, ALL)
-        self.assertEqual((result['type'], result['prerelease'], result['sites']),
-                         ('beta', 'true', ['curseforge', 'wago']))
-        self.assertEqual(release_plan.plan('1.0.0', env, ALL)['sites'], ['curseforge', 'wago'])
-        self.assertIn('-w 0', release_plan.plan('1.0.0', env, ALL)['packager'])
+        beta = release_plan.plan('1.0.0-beta.1', env, ALL)
+        self.assertEqual((beta['type'], beta['prerelease'], beta['sites']), ('beta', 'true', ['curseforge', 'wago']))
+        self.assertIn('-w 0', beta['packager'])
+        self.assertEqual(release_plan.plan('1.0.0-alpha.1', env, ALL)['type'], 'alpha')
+        full = release_plan.plan('1.0.0', env, ALL)
+        self.assertEqual((full['prerelease'], full['sites']), ('false', ['curseforge', 'wago', 'wowinterface']))
+        self.assertNotIn('-w 0', full['packager'])
+        self.assertIn('wowinterface', release_plan.plan('1.0.0-beta.1', env, ALL, wowi_beta=True)['sites'])
+
+    def test_a_stable_release_needs_the_wowinterface_credential(self):
+        env = {'CF_API_KEY': 'x', 'WAGO_API_TOKEN': 'x'}
+        self.assertIn('WOWI_API_TOKEN', release_plan.plan('1.0.0', env, ALL)['problems'][0])
+        self.assertEqual(release_plan.plan('1.0.0-beta.1', env, ALL)['problems'], [])
 
     def test_a_project_without_its_credential_fails(self):
         result = release_plan.plan('1.0.0', {}, {'curseforge': '1'})

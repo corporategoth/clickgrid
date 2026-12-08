@@ -66,6 +66,7 @@ RULES = [
     (r'^\.pkgmeta$', ('include', 'yaml')),
     (r'^tools/check$', ('include', 'python')),
     (r'(^|/)LICENSE$', ('skip', 'licence text')),
+    (r'\.bbcode$', ('skip', 'text pasted into an addon site')),
     (r'^\.gitignore$', ('skip', 'git configuration, not source')),
     (r'^\.gitattributes$', ('skip', 'git configuration, not source')),
     (r'\.lua$', ('include', 'lua')),
