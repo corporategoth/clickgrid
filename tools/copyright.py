@@ -59,6 +59,7 @@ XML_DECLARATION = re.compile(r'^<\?xml\b.*\?>\s*$')
 # ---------------------------------------------------------------------------------------------------------------------
 # (regular expression on the repository-relative path, 'include' kind or 'skip' reason)
 RULES = [
+    (r'^tests/addonspec/(data/|VENDORED\.json$)', ('skip', 'vendored AddonSpec: generated name lists and its manifest')),
     (r'^Libs/', ('skip', 'vendored library: keeps its own licence (Libs/UPSTREAM.json pins its bytes)')),
     (r'^tools/vendor/', ('skip', 'vendored tool (BigWigs packager): keeps its own licence')),
     (r'^Media/.*\.py$', ('include', 'python')),

@@ -8,6 +8,8 @@
   python3 tools/check             the above, the tests on Lua 5.1 and LuaJIT, the tool tests and the package check
 """
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -25,10 +27,16 @@ STATIC = [
     ('vendored libraries', [PY, 'tools/libs.py', '--check']),
     ('header art', [PY, 'tools/check', '--art']),
     ('static analysis', [PY, 'tools/lint.py']),
+    ('vendored test library', [PY, 'tools/check', '--vendored']),
 ]
+# The add-on loaded from its TOC on the Forever API surface (tests/addonspec is a vendored copy of AddonSpec).
+SPECS = [('specs, LuaJIT', ['luajit', 'tests/addonspec/cli.lua', 'tests/spec'])]
 FULL = STATIC + [
     ('tests, Lua 5.1', ['lua5.1', 'tests/run.lua']),
     ('tests, LuaJIT', ['luajit', 'tests/run.lua']),
+    ('specs, Lua 5.1', ['lua5.1', 'tests/addonspec/cli.lua', 'tests/spec']),
+    *SPECS,
+    ('UI drawing (skipped without the simulator)', [PY, 'tools/ui_test.py']),
     ('tool tests', [PY, 'tools/test_devtools.py']),
     ('release package', [PY, 'tools/package_release.py', '--check']),
 ]
@@ -48,18 +56,33 @@ def art():
     return 1 if problems else 0
 
 
+def vendored():
+    """tests/addonspec is byte for byte what AddonSpec's vendoring tool wrote."""
+    target = ROOT / 'tests/addonspec'
+    manifest = json.loads((target / 'VENDORED.json').read_text(encoding='utf-8'))
+    problems = [f'tests/addonspec/{name}: missing or edited; change AddonSpec and vendor it again'
+                for name, digest in manifest['files'].items()
+                if not (target / name).exists() or hashlib.sha256((target / name).read_bytes()).hexdigest() != digest]
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--static', action='store_true')
     parser.add_argument('--commit', action='store_true')
     parser.add_argument('--art', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--vendored', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.art:
         return art()
+    if args.vendored:
+        return vendored()
     failed = []
     chosen = STATIC if args.static else FULL
     if args.commit:
-        chosen = STATIC + [('tests, LuaJIT', ['luajit', 'tests/run.lua'])]
+        chosen = STATIC + [('tests, LuaJIT', ['luajit', 'tests/run.lua'])] + SPECS
     for name, command in chosen:
         done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         print(f'{"ok  " if done.returncode == 0 else "FAIL"} {name}')

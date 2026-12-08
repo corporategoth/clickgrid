@@ -11,3 +11,4 @@ dist/
 .superpowers/
 .remember/
 .venv-ci/
+dist/

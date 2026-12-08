@@ -1,0 +1,25 @@
+{
+ "commit": "6b80a55f66e57334ea202b5bf58daa0209366320",
+ "editions": [
+  "forever"
+ ],
+ "files": {
+  "LICENSE": "8d4fe4537e27f56ee41915c2f5f2a00df58f502d0e7f5a22bb2953f6e9e390a4",
+  "api/lua.lua": "ab7f856db12c181a13867fae454e983bdb02a8246c320a824b2694bf48763288",
+  "api/spells.lua": "96663c4e8c631ffdd86be45f38067d989604faab6aeecf5e58feef520a86f06e",
+  "api/system.lua": "cfd7962dcefbb4a5d60aa2f309925f14ac1be5ac62d470e2fc89fccb029d0cb6",
+  "api/units.lua": "3ee0d2c48d0775fa4e2140b99e03ab19985865fbdff23f0a9a140e0908e46b9e",
+  "cli.lua": "b7ca8cb58775efabface351fa54e92f93af54f192dba20d411c0755899ab46d3",
+  "client.lua": "b8569ecf719480641b2326d8f66605da2bd33b3c4e0d5d42e30448ffbee3bc9d",
+  "data/forever.lua": "e23529fcd61acde445f063f07962f8b5a55a0250b2462569f2379d98fe27ece4",
+  "editions.lua": "848cc32b6f28dd0b0ea4b7641013ddcc611a683a4d3dec2117133aa5ca6d94c0",
+  "expect.lua": "3318f225e66034f7ea62bcca1fd3a48d80525a16a247ab8f599642712475a540",
+  "init.lua": "a43ebc7b743e676065ad12af1d7e0b141e7733283520eefe371e23deb72d13bc",
+  "input.lua": "5f70ce7be2e25d4a7b4d37129f342f88e449c96e95dc3ca890ff14984361ed53",
+  "loader.lua": "c45282cc5e348ded0bd33feb0b62da57f53afce20bd76dfba387d018638b23b0",
+  "query.lua": "c4ed38d672ee4dcb4f0e06dd92963f4139b24ab38992a1467b2c9776b3be9da4",
+  "render.lua": "39c54ef46de7ab8fcf44424c6a39ae67bf2e017b8a60f36a30c23a676ea913e2",
+  "surface.lua": "55604e08621fdd9039153aa26b88180b1f257eb1256db9e6effc189f1cf72ece",
+  "widgets.lua": "1a221f474f8f165fa840ba5d9ad80d090ee5d7710284fc350cfbdd5c4c113c87"
+ }
+}
