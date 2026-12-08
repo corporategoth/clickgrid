@@ -1,11 +1,11 @@
 ## Interface: 16001
 ## X-Copyright: Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 ## Title: ClickGrid
-## Notes: A grid of your mouse bindings, read from Clicked
+## Notes: A grid of your mouse bindings, read from Clicked, Clique or the game
 ## Author: Preston A. Elder
 ## Version: @project-version@
 ## X-License: MIT + Attribution
-## OptionalDeps: Clicked
+## OptionalDeps: Clicked, Clique
 ## SavedVariables: ClickGridDB
 ## Category: Action Bars
 
@@ -14,6 +14,9 @@ embeds.xml
 Core\Keys.lua
 Core\Macro.lua
 Core\ClickedMap.lua
+Core\Records.lua
+Core\CliqueMap.lua
+Core\BlizzardMap.lua
 Core\Model.lua
 Core\TargetLine.lua
 Core\Layout.lua
@@ -24,6 +27,8 @@ UI\Icons.lua
 UI\Game.lua
 UI\Report.lua
 Sources\Clicked.lua
+Sources\Clique.lua
+Sources\Blizzard.lua
 UI\Grid.lua
 UI\Castable.lua
 UI\EditMode.lua

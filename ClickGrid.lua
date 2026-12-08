@@ -4,11 +4,12 @@ local addonName, ns = ...
 
 local ADDON_EVENTS = {
   "SPELLS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "PLAYER_LOGIN",
-  "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED",
+  "SPELL_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED", "UPDATE_MACROS",
 }
 -- Events after which everything is drawn again.
 local REDRAW = {
   SPELLS_CHANGED = true, PLAYER_EQUIPMENT_CHANGED = true, UI_SCALE_CHANGED = true, DISPLAY_SIZE_CHANGED = true,
+  UPDATE_MACROS = true,
 }
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_FACTION" }
 
@@ -26,17 +27,34 @@ local function updateTarget()
   ns.Grid.setTargetLine(ns.TargetLine.pick(ns.Game.unit("target")))
 end
 
+local function complain(text)
+  if complained then return end
+  complained = true
+  say(text)
+end
+
 local function readSources()
-  local entries = {}
+  local entries, taken, overriding, any = {}, nil, {}, false
   for _, source in ipairs(ns.sources) do
-    local found, reason = source.read()
-    if found then
-      for _, entry in ipairs(found) do entries[#entries + 1] = entry end
-    elseif not complained then
-      complained = true
-      say(reason)
+    if source.available() then
+      any = true
+      local found, reason, slots = source.read()
+      if not found then
+        complain(reason)
+      elseif slots then
+        -- The game's own bindings replace the addons' on the same click, so they are added after the others.
+        taken = slots
+        for _, entry in ipairs(found) do overriding[#overriding + 1] = entry end
+      else
+        for _, entry in ipairs(found) do entries[#entries + 1] = entry end
+      end
     end
   end
+  if not any then
+    complain("no click bindings to read. It reads Clicked, Clique and the game's own click casting.")
+  end
+  if taken then entries = ns.BlizzardMap.override(entries, taken) end
+  for _, entry in ipairs(overriding) do entries[#entries + 1] = entry end
   return entries
 end
 

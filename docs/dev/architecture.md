@@ -21,6 +21,9 @@ A target change only shows and hides lines (`Grid.setTargetLine`); dimming only 
 | `Core/Keys.lua` | Key names, row and column order, names | no |
 | `Core/Macro.lua` | `/cast` and `/use` parsing | no |
 | `Core/ClickedMap.lua` | Clicked's rules: which lines a binding fills | no |
+| `Core/Records.lua` | Other sources' casts, put in the shape ClickedMap reads | no |
+| `Core/CliqueMap.lua` | Clique's rules: which of its bindings a click runs | no |
+| `Core/BlizzardMap.lua` | The game's click casting, and what it replaces | no |
 | `Core/Model.lua` | Entries and typed labels to cells | no |
 | `Core/TargetLine.lua` | Which target line shows | no |
 | `Core/Layout.lua` | Sizing modes and positions | no |
@@ -29,7 +32,9 @@ A target change only shows and hides lines (`Grid.setTargetLine`); dimming only 
 | `Core/Castable.lua` | Whether a cast should dim, from facts | no |
 | `UI/Icons.lua` | What a header or cast is drawn from | no |
 | `UI/Game.lua` | Guarded game reads; secrets become nil | yes |
-| `Sources/Clicked.lua` | Reads Clicked | yes |
+| `Sources/Clicked.lua` | Reads Clicked; the spell and item lookups every source shares | yes |
+| `Sources/Clique.lua` | Reads Clique | yes |
+| `Sources/Blizzard.lua` | Reads the game's click casting | yes |
 | `UI/Grid.lua` | Draws the grid, gear and width handles | yes |
 | `UI/Castable.lua` | Gathers castability facts and dims | yes |
 | `UI/EditMode.lua` | Drag-to-reorder | yes |
@@ -51,5 +56,7 @@ metrics, UI scale, taint or real frame behavior.
 
 ## Adding a binding source
 
-Add `Sources/<Name>.lua` with `available()`, `read()` returning entries, and `onChange(fn)`; add it to
-`ns.sources` and the TOC.
+Add `Sources/<Name>.lua` with `available()` (whether it has anything to read), `read()` returning entries (or nil
+and a reason), and `onChange(fn)`; add it to `ns.sources` and the TOC. Translate its bindings with `Core/Records.lua`
+rather than building entries by hand. A source whose bindings replace the others' returns the taken slots as a third
+value.

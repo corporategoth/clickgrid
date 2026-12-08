@@ -121,6 +121,7 @@ function Wow.new(opts)
   local world = {
     objects = {}, setPoints = 0, timers = {}, tickers = {}, printed = {}, hooks = {},
     bindings = opts.bindings or {}, units = {}, secret = {}, spells = {}, unknown = {},
+    helpful = {}, harmful = {}, macros = {},
     cooldowns = {}, outOfRange = {}, noPower = {}, items = {}, inCombat = false,
     equipped = {}, petSpells = {}, itemRangeChecks = 0,
   }
@@ -235,7 +236,14 @@ function Wow.new(opts)
     end,
     IsSpellUsable = function(id) if world.noPower[id] then return false, true end return true, false end,
     IsSpellInRange = function(id) if world.outOfRange[id] then return false end return true end,
+    IsSpellHelpful = function(id) return world.helpful[spellName(id)] == true end,
+    IsSpellHarmful = function(id) return world.harmful[spellName(id)] == true end,
   }
+  -- Game macros, by name or index.
+  env.GetMacroInfo = function(which)
+    local macro = world.macros[which]
+    if macro then return macro.name, 7, macro.body end
+  end
   env.C_SpellBook = {
     IsSpellKnown = function(id, bank)
       if bank == 1 then return world.petSpells[id] == true end

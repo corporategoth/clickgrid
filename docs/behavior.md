@@ -175,6 +175,25 @@ The show/hide key (`Bindings.xml`, unset by default) and `/clickgrid toggle` fli
 the grid on while the combat choice keeps it off screen, chat says so. The key can be set in the game's Key Bindings
 or on the General tab; the game refuses binding changes in combat, and the tab says which action a taken key had.
 
+### Where bindings come from
+
+Every source that has something is read, and their casts share the grid.
+
+**Clicked** is described below and in the Clicked facts section.
+
+**Clique** (its active profile). A binding with any set other than "global" and "hovercast" is on unit frames;
+"hovercast" and "global" put it on the purple line (and on frames too), except plain left and right clicks. "friend"
+and "enemy" restrict it and beat an unrestricted binding on that unit; otherwise a binding that names a combat phase
+or specialization beats one that does not, then the later one wins. A cast limited to one combat phase dims in the
+other (with dimming on). An unrestricted cast that works everywhere is only the purple line.
+
+**The game's click casting** (`C_ClickBindings`) is unit frames only. Its spell, macro and pet bindings run instead
+of any addon's on the same click, so they replace the other sources' lines there, apart from the purple line. Its own
+plain left-click target and right-click menu are not drawn, and with nothing else set it counts as unused.
+
+For both, which has no friendly/enemy choice of its own, a spell that only helps is on the friendly line, one that
+only harms is on the enemy line, and any other is on both.
+
 ### Where a spell or item goes
 
 | Unit frame side | Other side | Lines |

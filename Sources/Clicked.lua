@@ -78,6 +78,23 @@ local env = {
   end,
 }
 
+-- Every source describes its casts with these.
+ns.spellEnv = env
+
+local function trait(name, spell)
+  return ns.Game.boolean((ns.Game.call(C_Spell and C_Spell[name], spell)))
+end
+
+function env.helpful(spell) return trait("IsSpellHelpful", spell) end
+function env.harmful(spell) return trait("IsSpellHarmful", spell) end
+
+-- A game macro by name or index: its name, icon and text.
+function env.macro(which)
+  if not which or which == "" then return nil end
+  local name, icon, body = ns.Game.call(GetMacroInfo, which)
+  return name, icon, body
+end
+
 function Source.available()
   if type(Clicked) ~= "table" or type(Clicked.IterateActiveBindings) ~= "function" then
     return false, "Clicked is not loaded, or this version of it cannot be read."

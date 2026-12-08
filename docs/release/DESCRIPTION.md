@@ -8,15 +8,15 @@ ClickGrid
 
 ## Summary (short description)
 
-See what every mouse click casts: an on-screen grid of your Clicked bindings, by mouse button and modifier.
+See what every mouse click casts: an on-screen grid of your click-casting bindings, by mouse button and modifier.
 
 ## Description
 
 **What does Shift + middle click do again?** ClickGrid puts the answer on your screen.
 
-It reads your mouse bindings from [Clicked](https://github.com/Snakybo/Clicked) and draws them as a grid: mouse
-buttons down the side, modifiers (Ctrl, Shift, Alt and combinations) across the top. Change a binding in Clicked and
-the grid follows. ClickGrid only displays: it never edits a binding and never casts anything.
+It reads your mouse bindings from [Clicked](https://github.com/Snakybo/Clicked), Clique or the game's own click
+casting and draws them as a grid: mouse buttons down the side, modifiers (Ctrl, Shift, Alt and combinations) across
+the top. Change a binding and the grid follows. ClickGrid only displays: it never edits a binding and never casts anything.
 
 ### Reading a cell
 
@@ -45,7 +45,7 @@ the grid follows. ClickGrid only displays: it never edits a binding and never ca
 ### Requirements
 
 - World of Warcraft: Forever.
-- [Clicked](https://github.com/Snakybo/Clicked). Other click-casting addons are not read.
+- Clicked, Clique or the game's click casting. HealBot, VuhDo and Cell are not read.
 
 ### Feedback
 
