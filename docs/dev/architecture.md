@@ -54,8 +54,8 @@ Three layers, all in `python3 tools/check`:
 
 1. **Unit tests:** `tests/run.lua` runs every `tests/test_*.lua`. Core files are loaded alone; everything else runs
    against `tests/wow.lua`, a small fake. Several tests load the real Ace3 from `Libs/` into it.
-2. **Game specs:** `luajit tests/addonspec/cli.lua tests/spec` loads the add-on from its TOC on the Forever API
-   surface with [AddonSpec](../../tests/addonspec) (a vendored copy; never edit it). New behavior tests go here.
+2. **Game specs:** `luajit tests/wow-addon-tester/cli.lua tests/spec` loads the add-on from its TOC on the Forever API
+   surface with [WoW Addon Tester](../../tests/wow-addon-tester) (a vendored copy; never edit it). New behavior tests go here.
 3. **UI drawing:** `python3 tools/ui_test.py` draws the grid and settings in Addon Mockery Forever, with demo bindings
    from `tests/ui/`, and fails on any problem it reports. It is skipped when node or the simulator is missing, as in CI.
 

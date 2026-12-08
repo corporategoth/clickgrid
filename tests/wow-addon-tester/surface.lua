@@ -1,6 +1,6 @@
 -- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 
--- The API surface of one edition, from addonspec/data/<edition>.lua.
+-- The API surface of one edition, from wow-addon-tester/data/<edition>.lua.
 local Surface = {}
 Surface.__index = Surface
 
@@ -14,7 +14,7 @@ end
 
 local function load(root, edition)
   local chunk = assert(loadfile(root .. "/data/" .. edition .. ".lua"),
-    "no API data for edition '" .. edition .. "' (addonspec/data)")
+    "no API data for edition '" .. edition .. "' (wow-addon-tester/data)")
   local data = chunk()
   local self = setmetatable({ edition = edition, globals = {}, spaces = {}, events = set(data.events),
     widgets = {}, handlers = {}, enums = data.enums }, Surface)

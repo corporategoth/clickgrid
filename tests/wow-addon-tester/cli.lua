@@ -1,6 +1,6 @@
 -- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 
--- The test runner: addonspec [options] [files or folders]. Test files are *_spec.lua and test_*.lua.
+-- The test runner: wow-addon-tester [options] [files or folders]. Test files are *_spec.lua and test_*.lua.
 -- Exit status: 0 all passed, 1 a test failed, 2 nothing could be run (bad option, missing path, no test matched).
 --   --filter TEXT   only tests whose name contains TEXT
 --   --json          a machine-readable report on stdout, nothing else
@@ -8,14 +8,14 @@
 local here = (arg[0]:match("^(.*)/[^/]*$") or ".")
 local spec = assert(loadfile(here .. "/init.lua"))()
 local E = assert(loadfile(here .. "/expect.lua"))()
-package.loaded.addonspec = spec
+package.loaded["wow-addon-tester"] = spec
 
-local USAGE = "usage: addonspec [--filter TEXT] [--json] [--verbose] [files or folders]\n"
-  .. "       addonspec api <retail|forever|mists|tbc|era> <text>\n"
+local USAGE = "usage: wow-addon-tester [--filter TEXT] [--json] [--verbose] [files or folders]\n"
+  .. "       wow-addon-tester api <retail|forever|mists|tbc|era> <text>\n"
 -- Kept: tests get an os.exit that raises.
 local exit = os.exit
 local function quit(message)
-  io.stderr:write("addonspec: " .. message .. "\n")
+  io.stderr:write("wow-addon-tester: " .. message .. "\n")
   exit(2)
 end
 
@@ -103,6 +103,15 @@ end
 for _, path in ipairs(files) do
   file, tests, groups, top = path, {}, {}, { before = {}, after = {} }
   spec.clients = {}
+  spec.reset_setups()
+  -- A setup.lua beside the tests holds the project's own defaults.
+  local shared = (path:match("^(.*)/[^/]*$") or ".") .. "/setup.lua"
+  local handle = io.open(shared)
+  if handle then
+    handle:close()
+    package.loaded["wow-addon-tester"] = spec
+    assert(loadfile(shared))()
+  end
   local seen = {}
   local chunk, problem = loadfile(path)
   local ok = chunk ~= nil

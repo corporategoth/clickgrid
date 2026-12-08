@@ -22,7 +22,7 @@ meta.__index = function(object, key)
     local method = M[key]
     if method then return method end
     local fn = function()
-      if self.strict then error("addonspec: " .. kind .. ":" .. key .. " has no behavior here", 2) end
+      if self.strict then error("wow-addon-tester: " .. kind .. ":" .. key .. " has no behavior here", 2) end
       self.unmocked[kind .. ":" .. key] = (self.unmocked[kind .. ":" .. key] or 0) + 1
     end
     return fn

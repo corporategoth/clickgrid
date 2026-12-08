@@ -41,7 +41,7 @@ function self:find(query)
   local found = self:find_all(query)[1]
   if found then return found end
   local texts = self:texts()
-  error("addonspec: nothing visible matches " .. (query.text or query.name or query.kind or "?")
+  error("wow-addon-tester: nothing visible matches " .. (query.text or query.name or query.kind or "?")
     .. "; on screen: " .. table.concat(texts, " | ", 1, math.min(#texts, 40)), 2)
 end
 
@@ -72,15 +72,15 @@ end
 function self:click(what, button)
   button = button or "LeftButton"
   local object = clickable(target(self, what))
-  if not object or not object:IsVisible() then error("addonspec: nothing there reacts to a click", 2) end
-  if object._disabled then error("addonspec: that button is disabled", 2) end
+  if not object or not object:IsVisible() then error("wow-addon-tester: nothing there reacts to a click", 2) end
+  if object._disabled then error("wow-addon-tester: that button is disabled", 2) end
   if object._scripts.OnMouseDown then self:call("OnMouseDown", object._scripts.OnMouseDown, object, button) end
   if object._scripts.OnMouseUp then self:call("OnMouseUp", object._scripts.OnMouseUp, object, button) end
   if (object._scripts.OnClick or object._kind == "CheckButton") and takes(object, button) then object:Click(button) end
 end
 
 function self:type_into(editbox, text, enter)
-  if not editbox:IsVisible() then error("addonspec: that edit box is not visible", 2) end
+  if not editbox:IsVisible() then error("wow-addon-tester: that edit box is not visible", 2) end
   editbox:SetFocus()
   editbox._text = text
   if editbox._scripts.OnTextChanged then self:call("OnTextChanged", editbox._scripts.OnTextChanged, editbox, true) end
@@ -97,7 +97,7 @@ end
 
 function self:hover(what)
   local object = listener(self, what, "OnEnter")
-  if not object then error("addonspec: nothing there has an OnEnter script", 2) end
+  if not object then error("wow-addon-tester: nothing there has an OnEnter script", 2) end
   self:call("OnEnter", object._scripts.OnEnter, object)
   return object
 end
@@ -112,12 +112,12 @@ function self:drag(what, dx, dy, button)
   button = button or "LeftButton"
   local object = target(self, what)
   while object and not (object._scripts.OnDragStart or object._scripts.OnMouseDown) do object = object._parent end
-  if not object then error("addonspec: nothing there can be dragged", 2) end
+  if not object then error("wow-addon-tester: nothing there can be dragged", 2) end
   local scripts = object._scripts
   local registered = false
   for _, wanted in ipairs(object._drags or {}) do registered = registered or wanted == button end
   if scripts.OnDragStart and not registered and not scripts.OnMouseDown then
-    error("addonspec: that frame did not RegisterForDrag(\"" .. button .. "\")", 2)
+    error("wow-addon-tester: that frame did not RegisterForDrag(\"" .. button .. "\")", 2)
   end
   if scripts.OnMouseDown then self:call("OnMouseDown", scripts.OnMouseDown, object, button) end
   if scripts.OnDragStart and registered then self:call("OnDragStart", scripts.OnDragStart, object, button) end

@@ -11,7 +11,7 @@
 default_install_hook_types: [pre-commit, pre-push]
 
 # Vendored libraries and tools are pinned to their exact bytes; art is generated.
-exclude: '^(Libs/|tools/vendor/|tests/addonspec/|Media/.*\.tga$)'
+exclude: '^(Libs/|tools/vendor/|tests/wow-addon-tester/|Media/.*\.tga$)'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -27,7 +27,7 @@ repos:
       - id: check-xml
       - id: check-added-large-files
         args: ['--maxkb=512']
-        exclude: '^tests/addonspec/data/'
+        exclude: '^tests/wow-addon-tester/data/'
       - id: check-merge-conflict
       - id: detect-private-key
         exclude: '^tools/(precommit_hygiene|test_devtools)\.py$'

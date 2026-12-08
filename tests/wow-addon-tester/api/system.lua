@@ -131,8 +131,15 @@ define("GetBindingKey", function(action)
   return unpack(out)
 end)
 define("GetBindingAction", function(key) return self.keys[key] or "" end)
+-- The events an action causes arrive after it returns, as in game.
+local function announce(event, ...)
+  if not self.surface.events[event] then return end
+  local args, count = { ... }, select("#", ...)
+  self:schedule({ fn = function() self:fire(event, unpack(args, 1, count)) end }, 0)
+end
 define("SetBinding", protected("SetBinding", function(key, action)
   self.keys[key] = action
+  announce("UPDATE_BINDINGS")
   return true
 end))
 define("GetCurrentBindingSet", function() return 1 end)
@@ -144,10 +151,50 @@ define("GetMacroInfo", function(which)
   if macro then return macro.name, macro.icon or 134400, macro.body end
 end)
 define("GetMacroBody", function(which) return self.macros[which] and self.macros[which].body end)
+local function macroIndex(which)
+  if type(which) == "number" then return self.macros[which] and which end
+  for index, macro in pairs(self.macros) do
+    if macro.name == which and type(index) == "number" then return index end
+  end
+end
+-- A macro added by name only (client.macros.Mine = ...) is still found by name.
+define("GetMacroInfo", function(which)
+  local macro = self.macros[which] or self.macros[macroIndex(which) or false]
+  if macro then return macro.name, macro.icon or 134400, macro.body end
+end)
+define("GetNumMacros", function()
+  local count = 0
+  for index in pairs(self.macros) do
+    if type(index) == "number" then count = count + 1 end
+  end
+  return count, 0
+end)
+define("CreateMacro", protected("CreateMacro", function(name, icon, body)
+  local index = 1
+  while self.macros[index] do index = index + 1 end
+  self.macros[index] = { name = name, icon = icon, body = body or "" }
+  announce("UPDATE_MACROS")
+  return index
+end))
+define("EditMacro", protected("EditMacro", function(which, name, icon, body)
+  local index = macroIndex(which)
+  if not index then return end
+  local macro = self.macros[index]
+  macro.name, macro.icon, macro.body = name or macro.name, icon or macro.icon, body or macro.body
+  announce("UPDATE_MACROS")
+  return index
+end))
+define("DeleteMacro", protected("DeleteMacro", function(which)
+  local index = macroIndex(which)
+  if not index then return end
+  self.macros[index] = nil
+  announce("UPDATE_MACROS")
+end))
 
 local function getCVar(name) return self.cvars[name] end
 local function setCVar(name, value)
   self.cvars[name] = value ~= nil and tostring(value) or nil
+  announce("CVAR_UPDATE", name, self.cvars[name])
   return true
 end
 define("C_CVar.GetCVar", getCVar)
@@ -178,7 +225,7 @@ function self:slash(line)
       return true
     end
   end
-  error("addonspec: no add-on registered " .. tostring(command), 2)
+  error("wow-addon-tester: no add-on registered " .. tostring(command), 2)
 end
 
 -- The Options screen's registry (Settings): Blizzard builds it in Lua, so it is not in the function dumps.

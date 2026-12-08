@@ -30,16 +30,16 @@ local function findToc(dir, name)
   end
   local path = dir .. "/" .. name .. ".toc"
   if readFile(path) then return path end
-  error("addonspec: no TOC for " .. self.edition.name .. " in " .. dir .. " (add-on name '" .. name
+  error("wow-addon-tester: no TOC for " .. self.edition.name .. " in " .. dir .. " (add-on name '" .. name
     .. "'; relative paths start at the current folder)", 3)
 end
 
 local function run(path, name, namespace)
   local source = readFile(path)
-  if not source then error("addonspec: missing file " .. path, 0) end
-  if source:byte(1) == 27 then error("addonspec: compiled file " .. path, 0) end
+  if not source then error("wow-addon-tester: missing file " .. path, 0) end
+  if source:byte(1) == 27 then error("wow-addon-tester: compiled file " .. path, 0) end
   local chunk, problem = loadstring(source, "@" .. path)
-  if not chunk then error("addonspec: " .. problem, 0) end
+  if not chunk then error("wow-addon-tester: " .. problem, 0) end
   setfenv(chunk, self.env)
   self:call("loading " .. path, chunk, name, namespace)
 end
@@ -47,7 +47,7 @@ end
 -- `relative`, from folder `dir`, as a path that stays under `root` (the folder holding the add-on and its siblings).
 local function inside(root, dir, relative)
   relative = relative:gsub("\\", "/")
-  if relative:sub(1, 1) == "/" or relative:match("^%a:") then error("addonspec: absolute path " .. relative, 0) end
+  if relative:sub(1, 1) == "/" or relative:match("^%a:") then error("wow-addon-tester: absolute path " .. relative, 0) end
   local parts = {}
   for part in (dir .. "/" .. relative):gmatch("[^/]+") do
     if part == ".." and #parts > 0 and parts[#parts] ~= ".." then
@@ -61,7 +61,7 @@ local function inside(root, dir, relative)
   for part in relative:gmatch("[^/]+") do
     if part == ".." then depth = depth - 1 elseif part ~= "." then depth = depth + 1 end
     local from = dir == root and 0 or select(2, dir:sub(#root + 1):gsub("[^/]+", ""))
-    if from + depth < -1 then error("addonspec: " .. relative .. " leaves the add-ons folder", 0) end
+    if from + depth < -1 then error("wow-addon-tester: " .. relative .. " leaves the add-ons folder", 0) end
   end
   return out
 end
@@ -69,7 +69,7 @@ end
 local function loadFile(path, name, namespace, root)
   if not path:lower():match("%.xml$") then return run(path, name, namespace) end
   local text = readFile(path)
-  if not text then error("addonspec: missing file " .. path, 0) end
+  if not text then error("wow-addon-tester: missing file " .. path, 0) end
   text = text:gsub("<!%-%-.-%-%->", "")
   local dir = path:match("^(.*)/[^/]*$") or "."
   for tag, quote, file in text:gmatch("<(%a+)%s+file%s*=%s*([\"'])([^\"']+)%2") do
@@ -89,7 +89,7 @@ function self:load_addon(dir, options)
   options = options or {}
   dir = dir:gsub("/+$", "")
   local name = options.name or dir:match("([^/]+)$")
-  if name == "." or name == ".." then error("addonspec: pass { name = ... } with a relative folder", 2) end
+  if name == "." or name == ".." then error("wow-addon-tester: pass { name = ... } with a relative folder", 2) end
   local addon = { name = name, dir = dir, namespace = {}, metadata = {}, files = {}, savedVariables = {} }
   for line in readFile(findToc(dir, name)):gmatch("[^\r\n]+") do
     local key, value = line:match("^##%s*([^:]+):%s*(.-)%s*$")

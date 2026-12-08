@@ -29,12 +29,12 @@ STATIC = [
     ('static analysis', [PY, 'tools/lint.py']),
     ('vendored test library', [PY, 'tools/check', '--vendored']),
 ]
-# The add-on loaded from its TOC on the Forever API surface (tests/addonspec is a vendored copy of AddonSpec).
-SPECS = [('specs, LuaJIT', ['luajit', 'tests/addonspec/cli.lua', 'tests/spec'])]
+# The add-on loaded from its TOC on the Forever API surface (tests/wow-addon-tester is a vendored copy of WoW Addon Tester).
+SPECS = [('specs, LuaJIT', ['luajit', 'tests/wow-addon-tester/cli.lua', 'tests/spec'])]
 FULL = STATIC + [
     ('tests, Lua 5.1', ['lua5.1', 'tests/run.lua']),
     ('tests, LuaJIT', ['luajit', 'tests/run.lua']),
-    ('specs, Lua 5.1', ['lua5.1', 'tests/addonspec/cli.lua', 'tests/spec']),
+    ('specs, Lua 5.1', ['lua5.1', 'tests/wow-addon-tester/cli.lua', 'tests/spec']),
     *SPECS,
     ('UI drawing (skipped without the simulator)', [PY, 'tools/ui_test.py']),
     ('tool tests', [PY, 'tools/test_devtools.py']),
@@ -57,10 +57,10 @@ def art():
 
 
 def vendored():
-    """tests/addonspec is byte for byte what AddonSpec's vendoring tool wrote."""
-    target = ROOT / 'tests/addonspec'
+    """tests/wow-addon-tester is byte for byte what WoW Addon Tester's vendoring tool wrote."""
+    target = ROOT / 'tests/wow-addon-tester'
     manifest = json.loads((target / 'VENDORED.json').read_text(encoding='utf-8'))
-    problems = [f'tests/addonspec/{name}: missing or edited; change AddonSpec and vendor it again'
+    problems = [f'tests/wow-addon-tester/{name}: missing or edited; change WoW Addon Tester and vendor it again'
                 for name, digest in manifest['files'].items()
                 if not (target / name).exists() or hashlib.sha256((target / name).read_bytes()).hexdigest() != digest]
     for problem in problems:

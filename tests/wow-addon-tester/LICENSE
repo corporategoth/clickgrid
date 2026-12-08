@@ -1,4 +1,4 @@
-AddonSpec is released under a modified MIT license ("MIT + Attribution").
+WoW Addon Tester is released under a modified MIT license ("MIT + Attribution").
 
 Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>
 
@@ -13,7 +13,7 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
 Additional condition (attribution): any credits or About page in a derivative
-work, including in game, must acknowledge AddonSpec and its original
+work, including in game, must acknowledge WoW Addon Tester and its original
 author, PreZ.
 
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
@@ -25,5 +25,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 The test fakes adapt code from Rotation Master and ClickGrid. The API name lists
-in addonspec/data are generated from Ketho/BlizzardInterfaceResources, which
+in wow-addon-tester/data are generated from Ketho/BlizzardInterfaceResources, which
 dumps them from Blizzard's game client.

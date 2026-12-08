@@ -24,7 +24,7 @@ end
 local function placeholder(self, name)
   return function()
     if self.strict then
-      error("addonspec: " .. name .. " exists on " .. self.edition.name
+      error("wow-addon-tester: " .. name .. " exists on " .. self.edition.name
         .. " but this test gave it no behavior; use client:stub(\"" .. name .. "\", ...)", 2)
     end
     self.unmocked[name] = (self.unmocked[name] or 0) + 1
@@ -85,7 +85,7 @@ end
 function Client:stub(name, value)
   if not self.surface:has(name) then
     local like = self.surface:like(name)
-    error("addonspec: " .. self.edition.name .. " has no " .. name
+    error("wow-addon-tester: " .. self.edition.name .. " has no " .. name
       .. (#like > 0 and ("; did you mean " .. table.concat(like, " or ") .. "?") or "")
       .. " (use client:global(name, value) for something that is not a game API)", 2)
   end
@@ -151,7 +151,7 @@ end
 -- Fires a game event to every frame registered for it.
 function Client:fire(event, ...)
   if not self.surface.events[event] and not self.customEvents[event] then
-    error("addonspec: " .. self.edition.name .. " has no event " .. tostring(event)
+    error("wow-addon-tester: " .. self.edition.name .. " has no event " .. tostring(event)
       .. " (client:declare_event(name) for one the data lacks)", 2)
   end
   local frames = {}
@@ -178,7 +178,7 @@ function Client:advance(seconds)
   self.advancing = true
   while true do
     guard = guard + 1
-    if guard > 200000 then error("addonspec: timers never settle (or too long an advance with OnUpdate)", 2) end
+    if guard > 200000 then error("wow-addon-tester: timers never settle (or too long an advance with OnUpdate)", 2) end
     local best
     for index, timer in ipairs(self.timers) do
       if timer.due <= target + SLACK and (not best or timer.due < self.timers[best].due - SLACK
@@ -259,7 +259,7 @@ end
 -- (Lua cannot trap `==` against a plain value: that silently answers false.)
 function Client:secret(value)
   if not self.edition.secrets then
-    error("addonspec: " .. self.edition.name .. " has no secret values", 2)
+    error("wow-addon-tester: " .. self.edition.name .. " has no secret values", 2)
   end
   -- All of a client's secrets share one metatable, or Lua 5.1 would not call __lt and __le between two.
   if self.secretProto then
@@ -283,6 +283,29 @@ function Client:secret(value)
   return self:secret(value)
 end
 
+-- Links a setter to a getter, so that the getter answers with what was set. keys: how many leading arguments say
+-- which one is meant (SetRaidTarget(unit, mark): 1). initial: what the getter returns before anything is set.
+-- event: fired, with the keys and values, after each set.
+function Client:pair(options)
+  local keys, values, count = options.keys or 0, {}, nil
+  local function slot(...)
+    local parts = {}
+    for i = 1, keys do parts[i] = tostring((select(i, ...))) end
+    return table.concat(parts, "\1")
+  end
+  self:stub(options.get, function(...)
+    local held = values[slot(...)]
+    if held then return unpack(held, 1, held.n) end
+    return options.initial
+  end)
+  self:stub(options.set, function(...)
+    count = select("#", ...)
+    values[slot(...)] = { n = count - keys, select(keys + 1, ...) }
+    if options.event then self:fire(options.event, ...) end
+    return true
+  end)
+end
+
 -- The value behind a secret, for a test's own assertions.
 function Client:reveal(value)
   local held = self.secrets[value]
@@ -297,7 +320,7 @@ function M.new(options)
   options = options or {}
   local edition = Editions[options.edition or ""]
   if not edition then
-    error("addonspec: client{ edition = ... } is required: retail, forever, mists, tbc or era", 2)
+    error("wow-addon-tester: client{ edition = ... } is required: retail, forever, mists, tbc or era", 2)
   end
   local self = setmetatable({
     edition = edition, surface = Surface.get(root, edition.name), strict = options.strict == true,
@@ -310,9 +333,11 @@ function M.new(options)
       "loader.lua", "input.lua", "render.lua" }) do
     assert(loadfile(root .. "/" .. file))(Client, self, root)
   end
+  for _, setup in ipairs(M.setups) do setup(self) end
   return self
 end
 
+M.setups = {}
 M.editions = Editions
 M.surface = function(edition) return Surface.get(root, edition) end
 return M

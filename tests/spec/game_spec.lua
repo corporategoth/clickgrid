@@ -1,7 +1,7 @@
 -- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 
--- ClickGrid as the game runs it: its own TOC, its real libraries, on the Forever API surface (AddonSpec).
-local spec = require("addonspec")
+-- ClickGrid as the game runs it: its own TOC, its real libraries, on the Forever API surface (WoW Addon Tester).
+local spec = require("wow-addon-tester")
 
 local function bind(key, spell, ...)
   local sets = {}
