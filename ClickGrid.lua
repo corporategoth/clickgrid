@@ -144,17 +144,59 @@ local COMMANDS = {
   unlock = function(s) s.locked = false end,
 }
 
+-- The show/hide key: Bindings.xml names it, the game's Key Bindings screen and our settings both set it.
+local BINDING = "CLICKGRID_TOGGLE"
+BINDING_HEADER_CLICKGRID = "ClickGrid"
+BINDING_NAME_CLICKGRID_TOGGLE = "Show or hide the grid"
+
+local Hotkey = {}
+ns.Hotkey = Hotkey
+
+function Hotkey.toggle()
+  if not loggedIn then return end
+  local settings = ns.settings()
+  settings.shown = not settings.shown
+  ns.Options.externalChange()
+  ns.Refresh()
+  -- Switched on but not on screen: say why, or the key looks broken.
+  if settings.shown and not ns.Config.visible(settings, ns.Grid.inCombat) then
+    say(settings.showWhen == "combat" and "on; the grid shows only in combat."
+      or "on; the grid shows only out of combat.")
+  end
+end
+
+_G.ClickGrid_Toggle = Hotkey.toggle
+
+function Hotkey.get()
+  return (GetBindingKey(BINDING))
+end
+
+-- An empty key clears it. The game refuses binding changes in combat.
+function Hotkey.set(key)
+  if InCombatLockdown() then return say("key bindings cannot change in combat.") end
+  local old = { GetBindingKey(BINDING) }
+  for _, bound in ipairs(old) do SetBinding(bound) end
+  if key and key ~= "" then
+    local taken = GetBindingAction(key)
+    if SetBinding(key, BINDING) and taken and taken ~= "" and taken ~= BINDING then
+      say(key .. " was bound to " .. (_G["BINDING_NAME_" .. taken] or taken) .. "; it now shows or hides the grid.")
+    end
+  end
+  SaveBindings(GetCurrentBindingSet())
+end
+
 SLASH_CLICKGRID1 = "/clickgrid"
 SlashCmdList.CLICKGRID = function(message)
   local command = (message or ""):lower():match("^%s*(%S*)")
   if command == "debug" then return showDebug() end
   if command == "edit" then return ns.EditMode.toggle() end
+  if command == "toggle" then return ns.Hotkey.toggle() end
   if COMMANDS[command] then
     COMMANDS[command](ns.settings())
     ns.Options.externalChange()
     return ns.Refresh()
   end
-  if command ~= "" then say("commands: show, hide, lock, unlock, edit, debug; or no command for settings") return end
+  if command ~= "" then say("commands: show, hide, toggle, lock, unlock, edit, debug; or no command for settings") return end
   ns.Options.open()
 end
 

@@ -35,7 +35,8 @@ for name in ([[ClearFocus ClearText Disable Enable EnableMouseWheel GetTexture H
   SetJustifyV SetMaxLetters SetMinMaxValues SetMinResize SetMovable SetMultiLine SetNormalFontObject SetNormalTexture
   SetOrientation SetOwner SetParent SetPushedTexture SetResizable SetResizeBounds SetScrollChild SetShadowColor
   SetShadowOffset SetTexCoord SetTextInsets SetThumbTexture SetToplevel SetValue SetValueStep SetWordWrap StartMoving
-  StartSizing StopMovingOrSizing]]):gmatch("%S+") do
+  StartSizing StopMovingOrSizing
+  EnableGamePadButton EnableKeyboard EnableMouseWheel RegisterForClicks SetBackdropColor SetFrameStrata]]):gmatch("%S+") do
   Object[name] = function() end
 end
 
@@ -202,6 +203,18 @@ function Wow.new(opts)
   env.UnitIsVisible = function(u) return world.units[u] ~= nil end
   env.UnitAffectingCombat = function() return world.inCombat end
   env.InCombatLockdown = function() return world.inCombat end
+  -- Key bindings: key to action. SetBinding with no action clears the key.
+  world.keys, world.savedBindings = {}, 0
+  env.GetBindingKey = function(action)
+    local out = {}
+    for key, bound in pairs(world.keys) do if bound == action then out[#out + 1] = key end end
+    table.sort(out)
+    return unpack(out)
+  end
+  env.GetBindingAction = function(key) return world.keys[key] or "" end
+  env.SetBinding = function(key, action) world.keys[key] = action; return true end
+  env.GetCurrentBindingSet = function() return 1 end
+  env.SaveBindings = function() world.savedBindings = world.savedBindings + 1 end
   env.GetShapeshiftForm = function() return world.form or 0 end
   env.GetInventoryItemID = function(_, slot) return world.equipped[slot] end
   env.Enum = { SpellBookSpellBank = { Player = 0, Pet = 1 } }

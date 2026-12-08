@@ -171,6 +171,10 @@ combat. Entering or leaving combat only shows or hides the grid: nothing is meas
 dimming checks pause while it is hidden. The grid stays in view regardless while the settings window is open or
 order editing is on, so a grid set to "only in combat" can still be placed. A login in combat counts as in combat.
 
+The show/hide key (`Bindings.xml`, unset by default) and `/clickgrid toggle` flip "Enable the grid". If that turns
+the grid on while the combat choice keeps it off screen, chat says so. The key can be set in the game's Key Bindings
+or on the General tab; the game refuses binding changes in combat, and the tab says which action a taken key had.
+
 ### Where a spell or item goes
 
 | Unit frame side | Other side | Lines |

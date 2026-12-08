@@ -19,4 +19,4 @@
 | `python3 tools/lint_workflows.py` | Check the CI workflow files |
 | `tools/link.sh <AddOns folder>` | Link this folder into the game |
 
-In game: `/clickgrid` (settings), `/clickgrid show|hide|lock|unlock|edit|debug`.
+In game: `/clickgrid` (settings), `/clickgrid show|hide|toggle|lock|unlock|edit|debug`.

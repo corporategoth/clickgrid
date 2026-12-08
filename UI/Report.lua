@@ -19,6 +19,45 @@ local function screen()
     tostring(frame and frame:GetEffectiveScale()))
 end
 
+-- Other things that can put a cast on a mouse button, read only, so that support for them can be built from a
+-- player's real data without anything being reconfigured.
+local CLICK_CASTERS = { "Clique", "HealBot", "VuhDo", "Cell", "Grid2", "ElvUI" }
+
+local function plain(value)
+  if issecretvalue and issecretvalue(value) then return "(secret)" end
+  return (tostring(value):gsub("|", "/"))
+end
+
+local function otherCasting(lines)
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "Other click casting:"
+  local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
+  local found = {}
+  for _, name in ipairs(CLICK_CASTERS) do
+    if ns.Game.call(loaded, name) then found[#found + 1] = name .. " " .. metadata(name) end
+  end
+  lines[#lines + 1] = "  addons loaded: " .. (found[1] and table.concat(found, ", ") or "none known")
+  local api = C_ClickBindings
+  local profile = api and ns.Game.call(api.GetProfileInfo)
+  if type(profile) ~= "table" then
+    lines[#lines + 1] = "  built-in click casting: " .. (api and "nothing readable" or "not on this client")
+  else
+    lines[#lines + 1] = "  built-in click casting: " .. #profile .. " bindings"
+    for _, info in ipairs(profile) do
+      lines[#lines + 1] = string.format("    type=%s action=%s button=%s modifiers=%s", plain(info.type),
+        plain(info.actionID), plain(info.button), plain(info.modifiers))
+    end
+  end
+  lines[#lines + 1] = "  mouse buttons in Key Bindings:"
+  for _, mods in ipairs({ "", "SHIFT-", "CTRL-", "ALT-" }) do
+    for button = 3, 8 do
+      local key = mods .. "BUTTON" .. button
+      local action = ns.Game.call(GetBindingAction, key)
+      if action and action ~= "" then lines[#lines + 1] = "    " .. key .. " = " .. plain(action) end
+    end
+  end
+end
+
 function Report.describe(settings, overrides)
   local lines = { "", "Versions and screen:",
     string.format("  ClickGrid %s, Clicked %s", metadata("ClickGrid"), metadata("Clicked")), screen(),
@@ -39,5 +78,6 @@ function Report.describe(settings, overrides)
   for _, source in ipairs(ns.sources) do
     if source.describe then source.describe(lines) end
   end
+  otherCasting(lines)
   return lines
 end

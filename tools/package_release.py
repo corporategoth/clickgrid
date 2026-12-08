@@ -27,10 +27,10 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = 'ClickGrid'
 INTERFACE = '16001'
 TEXT = ('.lua', '.toc', '.xml', '.md', '.txt')
-REQUIRED = ('ClickGrid.toc', 'embeds.xml', 'LICENSE', 'Libs/Ace3-LICENSE.txt',
+REQUIRED = ('ClickGrid.toc', 'embeds.xml', 'Bindings.xml', 'LICENSE', 'Libs/Ace3-LICENSE.txt',
             'Libs/LibSharedMedia-3.0/LICENSE.txt')
 # What the game loads, plus the licences. Anything else in a package is a mistake.
-ALLOWED = (re.compile(r'^(ClickGrid\.toc|embeds\.xml|LICENSE|CHANGELOG\.md|ClickGrid\.lua)$'),
+ALLOWED = (re.compile(r'^(ClickGrid\.toc|embeds\.xml|Bindings\.xml|LICENSE|CHANGELOG\.md|ClickGrid\.lua)$'),
            re.compile(r'^(Core|Sources|UI|Options)/[\w.-]+\.lua$'),
            re.compile(r'^Libs/.+\.(lua|xml|txt)$'),
            re.compile(r'^Media/.+\.tga$'))

@@ -17,6 +17,7 @@ A target change only shows and hides lines (`Grid.setTargetLine`); dimming only 
 
 | File | Holds | Game calls |
 | --- | --- | --- |
+| `Bindings.xml` (loaded by the game itself, not listed in the TOC) | The show/hide key | no |
 | `Core/Keys.lua` | Key names, row and column order, names | no |
 | `Core/Macro.lua` | `/cast` and `/use` parsing | no |
 | `Core/ClickedMap.lua` | Clicked's rules: which lines a binding fills | no |

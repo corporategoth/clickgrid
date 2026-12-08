@@ -308,6 +308,11 @@ local function generalPage()
       { always = "Always", combat = "Only in combat", nocombat = "Only out of combat" },
       function() return S().showWhen end, function(v) S().showWhen = v end,
       { desc = "While this window is open, or in edit mode, the grid stays in view so that you can place it." }),
+    toggleKey = option("keybinding", "Show / hide key", {
+      desc = "A key that switches the grid on and off. It is also in the game's Key Bindings, under ClickGrid.",
+      get = function() return ns.Hotkey.get() end,
+      set = function(_, key) ns.Hotkey.set(key); changed() end,
+    }),
     locked = toggle("Lock position", function() return S().locked end, function(v) S().locked = v end),
     gear = toggle("Show settings gear", function() return S().gear end,
       function(v) S().gear = v end, { desc = "A gear at the grid's top left that opens these settings." }),

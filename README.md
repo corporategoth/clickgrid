@@ -23,9 +23,13 @@ Restart the game the first time (a new addon is not picked up by `/reload`).
 | --- | --- |
 | `/clickgrid` | Open the settings |
 | `/clickgrid show` / `hide` | Show or hide the grid |
+| `/clickgrid toggle` | Switch the grid on or off, as the show/hide key does |
 | `/clickgrid lock` / `unlock` | Lock it in place (clicks pass through) or let it be dragged |
 | `/clickgrid edit` | Start or end dragging rows and columns into a new order |
 | `/clickgrid debug` | A copy box with the target values, what was read from your bindings and where each text is |
+
+A key can show and hide the grid. None is set to start with: choose one on the General tab, or in the game's **Key
+Bindings** under ClickGrid.
 
 ## Reading a cell
 
