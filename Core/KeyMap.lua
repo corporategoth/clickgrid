@@ -27,12 +27,16 @@ end
 local function label(action, env)
   local click = action:match("^CLICK%s+([^:]+)")
   if click then return "Click " .. click end
-  return env.bindingName(action) or action
+  local name = env.bindingName(action)
+  if name then return (name:gsub("^Cast ", "")) end
+  return (action:lower():gsub("_", " "):gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end))
 end
 
 local function cast(action, env)
   local kind, value = action:match("^(%u+)%s+(.+)$")
   if kind == "SPELL" or kind == "ITEM" then return { kind = kind, value = value } end
+  local spell = env.actionSpell and env.actionSpell(action)
+  if type(spell) == "string" and spell ~= "" then return { kind = "SPELL", value = spell } end
   if kind == "MACRO" then
     local name, icon, body = env.macro(value)
     if body then return { kind = "MACRO", value = body, name = name, icon = icon } end

@@ -64,3 +64,30 @@ test("Clicked's own binding on the same click wins over a key binding", function
   h.eq({ seen.Fear ~= nil, seen["Water Shield"], seen.Charge ~= nil, seen["Lightning Shield"] ~= nil },
     { true, nil, true, true })
 end)
+
+local function shaman(w)
+  w.env.ShamanPower = {
+    CooldownBarKeybinds = { SHAMANPOWER_CD_IMBUE = 7, SHAMANPOWER_CD_SHIELD = 1 },
+    CooldownTypeToButtonType = { [7] = "imbue", [1] = "shield" },
+    TotemBarElementMap = { SHAMANPOWER_WATER_TOTEM = 3 },
+    GetSpellNameForButton = function(_, kind, element)
+      if kind == "imbue" then return "Windfury Weapon" end
+      if kind == "shield" then return "Water Shield" end
+      if kind == "totem" and element == 3 then return "Mana Spring Totem" end
+    end,
+  }
+end
+
+test("a ShamanPower key shows the spell ShamanPower says it casts", function()
+  local w = game({ ["BUTTON5"] = "SHAMANPOWER_CD_IMBUE", ["ALT-BUTTON5"] = "SHAMANPOWER_CD_SHIELD",
+                   ["CTRL-BUTTON5"] = "SHAMANPOWER_WATER_TOTEM" })
+  shaman(w)
+  h.eq(drawn(w), { "5| global Windfury Weapon", "5|ALT global Water Shield", "5|CTRL global Mana Spring Totem" })
+end)
+
+test("a ShamanPower key it cannot resolve shows the game's name for it, never the raw token", function()
+  local w = game({ ["BUTTON5"] = "SHAMANPOWER_CD_IMBUE", ["BUTTON4"] = "SHAMANPOWER_CD_SOMETHING_NEW" })
+  w.env.BINDING_NAME_SHAMANPOWER_CD_IMBUE = "Cast Weapon Imbue"
+  w.env.GetBindingText = function(action) return action end -- the game gives the token back for an unknown name
+  h.eq(drawn(w), { "4| global Shamanpower Cd Something New", "5| global Weapon Imbue" })
+end)

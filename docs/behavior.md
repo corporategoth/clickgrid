@@ -196,8 +196,9 @@ plain left-click target and right-click menu are not drawn, and with nothing els
 
 **The game's Key Bindings** (and keys that addons set there, such as ShamanPower's) are read for every mouse button
 and wheel, with or without Ctrl, Shift and Alt: `GetBindingAction` for each key. A spell, item or macro binding is shown
-as that cast; anything else is shown by the name the game has for the command (a click on a frame shows as "Click
-frame"). They work away from unit frames, so they are on the purple line. Clicked and Clique bind their clicks over
+as that cast; a ShamanPower key is shown as the spell ShamanPower says it casts now (its shield, weapon imbue or the
+totem assigned to an element); anything else is shown by the name the game has for the command, without a leading
+"Cast " (a click on a frame shows as "Click frame"). They work away from unit frames, so they are on the purple line. Clicked and Clique bind their clicks over
 key bindings, so a key binding is hidden on a click where one of them has a cast on the purple line. The game's own
 camera and turn clicks and mouse wheel zoom are not drawn, and with nothing else bound this counts as unused.
 

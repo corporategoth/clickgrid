@@ -12,9 +12,31 @@ Source.underneath = true
 
 local function actionOf(key) return ns.Game.call(GetBindingAction, key) end
 
+-- The spell a ShamanPower key casts right now (its shield, its imbue, the totem assigned to an element), asked of
+-- ShamanPower itself. nil when it is not loaded or does not say.
+local function shamanSpell(action)
+  local sp = _G.ShamanPower
+  if type(sp) ~= "table" or type(sp.GetSpellNameForButton) ~= "function" then return nil end
+  local cooldown = sp.CooldownBarKeybinds and sp.CooldownBarKeybinds[action]
+  local kind = cooldown and sp.CooldownTypeToButtonType and sp.CooldownTypeToButtonType[cooldown]
+  local element = sp.TotemBarElementMap and sp.TotemBarElementMap[action]
+  local done, name
+  if kind then
+    done, name = pcall(sp.GetSpellNameForButton, sp, kind)
+  elseif element then
+    done, name = pcall(sp.GetSpellNameForButton, sp, "totem", element)
+  end
+  if done and type(name) == "string" and name ~= "" then return name end
+  return nil
+end
+
 local env = setmetatable({
+  actionSpell = shamanSpell,
   bindingName = function(action)
-    local text = GetBindingText and ns.Game.call(GetBindingText, action, "BINDING_NAME_")
+    local text = _G["BINDING_NAME_" .. action]
+    if type(text) ~= "string" or text == "" then
+      text = GetBindingText and ns.Game.call(GetBindingText, action, "BINDING_NAME_")
+    end
     if type(text) == "string" and text ~= "" and text ~= action then return text end
     return nil
   end,
