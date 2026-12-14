@@ -104,3 +104,27 @@ test("a ShamanPower key follows the spell it casts when the imbue or shield chan
   w.flush()
   h.eq({ w.visible()["Windfury Weapon"], w.visible()["Rockbiter Weapon"] ~= nil }, { nil, true })
 end)
+
+test("a ShamanPower key casts what its button is set to, which a right-click changes", function()
+  local w = game({ ["BUTTON5"] = "SHAMANPOWER_CD_IMBUE", ["BUTTON4"] = "SHAMANPOWER_CD_SHIELD" })
+  shaman(w)
+  local sp = w.env.ShamanPower
+  local attrs = { type1 = "macro", macrotext1 = "/cast [@none] Rockbiter Weapon\n/use 16\n/click StaticPopup1Button1",
+                  type2 = "macro", macrotext2 = "/cast [@none] Flametongue Weapon\n/use 17" }
+  local shield = { type1 = "spell", spell1 = "Lightning Shield" }
+  local function button(name, set)
+    return { GetName = function() return name end, GetAttribute = function(_, key) return set[key] end }
+  end
+  sp.GetCooldownButtonByCooldownType = function(_, cd) return button("B" .. cd, cd == 7 and attrs or shield) end
+  sp.KeyMouseButton = function() return "LeftButton" end
+  sp.SetShieldButtonSpell = function(_, name) shield.spell1 = name end
+  w.fire("UPDATE_BINDINGS")
+  w.flush()
+  h.eq({ w.visible()["Rockbiter Weapon"] ~= nil, w.visible()["Windfury Weapon"], w.visible()["Lightning Shield"] ~= nil },
+    { true, nil, true })
+  -- the right-click picks Water Shield for the next cast; nothing is cast yet
+  w.ns.Sources.Keys.onChange(w.ns.Refresh)
+  sp:SetShieldButtonSpell("Water Shield")
+  w.flush()
+  h.eq({ w.visible()["Water Shield"] ~= nil, w.visible()["Lightning Shield"] }, { true, nil })
+end)

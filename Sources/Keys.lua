@@ -12,20 +12,47 @@ Source.underneath = true
 
 local function actionOf(key) return ns.Game.call(GetBindingAction, key) end
 
+-- The spell a ShamanPower button casts on a click: what its secure attributes say (a spell, or the first /cast of a
+-- macro), which is where its right-click "use this one next" choice lands.
+local function buttonSpell(button, mouse)
+  if not (button and button.GetAttribute) then return nil end
+  local n = mouse == "RightButton" and "2" or "1"
+  local kind = button:GetAttribute("type" .. n)
+  local text
+  if kind == "spell" then
+    text = button:GetAttribute("spell" .. n)
+  elseif kind == "macro" then
+    local body = button:GetAttribute("macrotext" .. n)
+    text = type(body) == "string" and body:match("/cast%s+%[[^%]]*%]%s*([^\r\n]+)") or
+      type(body) == "string" and body:match("/cast%s+([^\r\n]+)") or nil
+  end
+  if type(text) == "string" then
+    text = text:gsub("%s*;.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text ~= "" then return text end
+  end
+  return nil
+end
+
 -- The spell a ShamanPower key casts right now (its shield, its imbue, the totem assigned to an element), asked of
 -- ShamanPower itself. nil when it is not loaded or does not say.
 local function shamanSpell(action)
   local sp = _G.ShamanPower
-  if type(sp) ~= "table" or type(sp.GetSpellNameForButton) ~= "function" then return nil end
+  if type(sp) ~= "table" then return nil end
   local cooldown = sp.CooldownBarKeybinds and sp.CooldownBarKeybinds[action]
   local kind = cooldown and sp.CooldownTypeToButtonType and sp.CooldownTypeToButtonType[cooldown]
   local element = sp.TotemBarElementMap and sp.TotemBarElementMap[action]
-  local done, name
-  if kind then
-    done, name = pcall(sp.GetSpellNameForButton, sp, kind)
-  elseif element then
-    done, name = pcall(sp.GetSpellNameForButton, sp, "totem", element)
-  end
+  local done, name = pcall(function()
+    if cooldown and sp.GetCooldownButtonByCooldownType then
+      local button = sp:GetCooldownButtonByCooldownType(cooldown)
+      local name = button and button.GetName and button:GetName()
+      local mouse = name and sp.KeyMouseButton and sp:KeyMouseButton(name) or "LeftButton"
+      local cast = buttonSpell(button, mouse)
+      if cast then return cast end
+    end
+    if type(sp.GetSpellNameForButton) ~= "function" then return nil end
+    if kind then return sp:GetSpellNameForButton(kind) end
+    if element then return sp:GetSpellNameForButton("totem", element) end
+  end)
   if done and type(name) == "string" and name ~= "" then return name end
   return nil
 end
@@ -91,6 +118,13 @@ end
 -- The main frame redraws on UPDATE_BINDINGS. What a ShamanPower key casts also changes with the imbue on the weapon
 -- and the shield up, so those events draw again when one of the spells ShamanPower gives now differs.
 function Source.onChange(refresh)
+  -- Right-clicking an imbue or shield to make it the next one sets the button's cast here.
+  local sp = _G.ShamanPower
+  if type(sp) == "table" then
+    for _, method in ipairs({ "SetShieldButtonSpell", "SetImbueButtonMacros" }) do
+      if type(sp[method]) == "function" then hooksecurefunc(sp, method, function() refresh() end) end
+    end
+  end
   local frame = CreateFrame("Frame")
   frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
   frame:RegisterUnitEvent("UNIT_AURA", "player")
