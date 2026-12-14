@@ -53,9 +53,20 @@ function Source.available()
   return false
 end
 
+-- The spell each ShamanPower action resolved to at the last read, to notice when one changes.
+local resolved = {}
+
 function Source.read()
-  local done, result = pcall(ns.KeyMap.entries, actionOf, env)
+  local seen = {}
+  local counting = setmetatable({}, { __index = env })
+  counting.actionSpell = function(action)
+    local spell = shamanSpell(action)
+    seen[action] = spell or false
+    return spell
+  end
+  local done, result = pcall(ns.KeyMap.entries, actionOf, counting)
   if not done then return nil, "The game's key bindings could not be read: " .. tostring(result) end
+  resolved = seen
   return result
 end
 
@@ -77,5 +88,15 @@ function Source.describe(lines)
   if not done then lines[#lines + 1] = "  could not be listed: " .. tostring(problem) end
 end
 
--- The main frame redraws on UPDATE_BINDINGS.
-function Source.onChange() end
+-- The main frame redraws on UPDATE_BINDINGS. What a ShamanPower key casts also changes with the imbue on the weapon
+-- and the shield up, so those events draw again when one of the spells ShamanPower gives now differs.
+function Source.onChange(refresh)
+  local frame = CreateFrame("Frame")
+  frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+  frame:RegisterUnitEvent("UNIT_AURA", "player")
+  frame:SetScript("OnEvent", function()
+    for action, spell in pairs(resolved) do
+      if (shamanSpell(action) or false) ~= spell then return refresh() end
+    end
+  end)
+end

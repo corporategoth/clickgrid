@@ -91,3 +91,16 @@ test("a ShamanPower key it cannot resolve shows the game's name for it, never th
   w.env.GetBindingText = function(action) return action end -- the game gives the token back for an unknown name
   h.eq(drawn(w), { "4| global Shamanpower Cd Something New", "5| global Weapon Imbue" })
 end)
+
+test("a ShamanPower key follows the spell it casts when the imbue or shield changes", function()
+  local w = game({ ["BUTTON5"] = "SHAMANPOWER_CD_IMBUE" })
+  shaman(w)
+  w.fire("UPDATE_BINDINGS")
+  w.flush()
+  h.eq(w.visible()["Windfury Weapon"] ~= nil, true)
+  local imbue = "Rockbiter Weapon"
+  w.env.ShamanPower.GetSpellNameForButton = function() return imbue end
+  w.fire("UNIT_INVENTORY_CHANGED", "player")
+  w.flush()
+  h.eq({ w.visible()["Windfury Weapon"], w.visible()["Rockbiter Weapon"] ~= nil }, { nil, true })
+end)
