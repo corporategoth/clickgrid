@@ -46,7 +46,9 @@ Bindings** under ClickGrid.
 
 `/cast` and `/use` lines are read; everything else is ignored. `help` and `harm` choose friendly or enemy, and
 `dead` chooses the corpse line. If any cast cannot be placed (or the macro uses `/castsequence` and the like), the
-cell shows the macro's name. "My labels" in the settings replaces any line with your own text.
+cell shows the macro's name. The game casts one spell per click, so when a cast always runs (no condition other
+than the target) and you have learned it, the casts after it on that line are not shown. "My labels" in the settings
+replaces any line with your own text.
 
 ## Settings
 

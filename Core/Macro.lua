@@ -11,9 +11,10 @@ local function trim(s)
   return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- Reads one bracket group; returns the line it places on (or nil) and its combat requirement.
+-- Reads one bracket group; returns the line it places on (or nil), its combat requirement, whether it depends on
+-- anything the grid does not follow, and whether it names a kind of target.
 local function readGroup(body)
-  local help, harm, dead, combat
+  local help, harm, dead, combat, other
   for condition in body:gmatch("[^,]+") do
     condition = trim(condition):lower()
     if condition == "help" then help = true
@@ -21,13 +22,15 @@ local function readGroup(body)
     elseif condition == "dead" then dead = true
     elseif condition == "combat" then combat = true
     elseif condition == "nocombat" then combat = false
+    -- Choosing the unit to cast on does not stop the cast.
+    elseif not (condition:match("^@") or condition:match("^target%s*=")) then other = true
     end
   end
   local line
   if help and not harm then line = dead and "friendDead" or "friend"
   elseif harm and not help then line = dead and "enemyDead" or "enemy"
   end
-  return line, combat
+  return line, combat, other, help or harm or dead
 end
 
 local function readClause(clause)
@@ -46,9 +49,10 @@ local function readClause(clause)
   if name == "" or name:match("^%d[%d%s]*$") or name:lower():match("^item:") then return nil end
 
   local lines, seen, placed = {}, {}, #groups > 0
-  local combat, mixed
+  local combat, mixed, other, kind
   for index, body in ipairs(groups) do
-    local line, groupCombat = readGroup(body)
+    local line, groupCombat, groupOther, groupKind = readGroup(body)
+    other, kind = other or groupOther, kind or groupKind
     if not line then
       placed = false
     elseif not seen[line] then
@@ -60,7 +64,10 @@ local function readClause(clause)
   end
   if not placed then lines = {} end
   if mixed then combat = nil end
-  return { name = name, lines = lines, combat = combat }
+  -- It runs whenever its line does, so a cast after it on that line never gets its turn. On the line for every
+  -- target, a cast that asks about the target does not run every time.
+  local always = not other and not mixed and combat == nil and #groups <= 1
+  return { name = name, lines = lines, combat = combat, always = always, targeted = kind or false }
 end
 
 function Macro.parse(text)

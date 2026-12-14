@@ -119,11 +119,17 @@ function Map.entries(bindings, env)
           { source = "macro", icon = binding.action.macroIcon, when = { combat = loadCombat(binding), binding = binding } })
       if castsAnything(binding.action.macroValue) then own(side, button, mods, "global", order) end
     end
+    -- Only the first cast that always runs on a line does anything: the game casts one spell per click.
+    local taken = {}
     local function place(cast, line)
+      if taken[line] then return end
       local extra = castExtra(cast)
       add(binding, button, mods, line, cast.name, extra)
-      -- A cast the character has not learned does nothing, so it hides nothing.
-      if not extra.unknown then own(side, button, mods, line, order) end
+      -- A cast the character has not learned does nothing, so it hides nothing and the next one is tried.
+      if not extra.unknown then
+        own(side, button, mods, line, order)
+        if cast.always and not (line == "global" and cast.targeted) then taken[line] = true end
+      end
     end
 
     if frame then

@@ -28,6 +28,9 @@ or per character.
  .
 - The grid rebuilds when the known spells change. The same applies to each cast inside a macro
  . An unlearned macro cast never pushes a learned spell off a line.
+- A macro casts one spell per click. Once a learned cast that always runs is on a line (no condition but the target:
+  `@unit`, `target=`, and, on a unit frame line, `help`, `harm` or `dead`), the macro's later casts on that line are
+  not shown. A cast with `combat`, `mod`, several groups or any other condition does not stop the ones after it.
 - Overrides are never hidden; for dimming see "Label options". Items always count as learned.
 
 Clicked uses `IsSpellKnown(id, false)` in `Addon:IsBindingValidForCurrentState`.

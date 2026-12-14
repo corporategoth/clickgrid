@@ -128,6 +128,28 @@ test("a macro that casts nothing hides nothing", function()
     { "4|SHIFT global Announce", "4|SHIFT global Blink" })
 end)
 
+test("a macro shows only the first known cast that always runs", function()
+  local function shield(text, e)
+    return t({ mac(text, { keybind = "BUTTON5", frame = false, global = true }) }, e)
+  end
+  local two = "/cast Water Shield\n/cast Lightning Shield"
+  h.eq(shield(two), { "5| global Water Shield" })
+  h.eq(shield("/cast Water Shield; Lightning Shield"), { "5| global Water Shield" })
+  -- A cast the character has not learned does nothing, so the next one is the one that runs.
+  local noWater = env{ knowsSpell = function(n) return n ~= "Water Shield" end }
+  h.eq(shield(two, noWater), { "5| global Lightning Shield", "5| global Water Shield ?" })
+  -- A cast that depends on something else does not hide what follows it.
+  h.eq(shield("/cast [mod:shift] Water Shield\n/cast Lightning Shield"),
+    { "5| global Lightning Shield", "5| global Water Shield" })
+  h.eq(shield("/cast [combat] Water Shield\n/cast Lightning Shield"),
+    { "5| global Lightning Shield", "5| global Water Shield" })
+  h.eq(shield("/cast [help] Water Shield\n/cast Lightning Shield"),
+    { "5| global Lightning Shield", "5| global Water Shield" })
+  -- Each line of a unit frame is its own: the first cast there runs, the second does not.
+  h.eq(t({ mac("/cast [help] Heal\n/cast [help] Renew\n/cast [harm] Smite", { keybind = "BUTTON5" }) }),
+    { "5| enemy Smite", "5| friend Heal" })
+end)
+
 test("a macro the grid cannot sort still hides what runs after it, if it casts", function()
   h.eq(t({ mac("/castsequence A, B", { frame = false, global = true, macroName = "Rotation" }),
            fx.binding{ keybind = "BUTTON4", spell = "Later", global = true, order = 2 } }),

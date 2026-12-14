@@ -4,8 +4,17 @@ local h = require("tests.helpers")
 local M = h.load("Core/Macro.lua").Macro
 local PALADIN = require("tests.fixtures").PALADIN
 
+-- What a clause places, without whether it always runs (the test below).
+local function placed(casts)
+  local out = {}
+  for index, cast in ipairs(casts or {}) do
+    out[index] = { name = cast.name, lines = cast.lines, combat = cast.combat }
+  end
+  return out
+end
+
 test("paladin macro sorts into four lines", function()
-  h.eq(M.parse(PALADIN), {
+  h.eq(placed(M.parse(PALADIN)), {
     { name = "Flash of Light", lines = { "friend" } },
     { name = "Redemption", lines = { "friendDead" }, combat = false },
     { name = "Cannibalize", lines = { "enemyDead" }, combat = false },
@@ -13,7 +22,7 @@ test("paladin macro sorts into four lines", function()
 end)
 
 test("several groups, rank and bang", function()
-  h.eq(M.parse("#showtooltip\n/CAST [help][harm,nodead] !Smite(Rank 3)"),
+  h.eq(placed(M.parse("#showtooltip\n/CAST [help][harm,nodead] !Smite(Rank 3)")),
        { { name = "Smite", lines = { "friend", "enemy" } } })
 end)
 
@@ -23,8 +32,8 @@ test("combat is nil when groups disagree", function()
 end)
 
 test("unplaced clause keeps its name", function()
-  h.eq(M.parse("/cast [@cursor]Blizzard"), { { name = "Blizzard", lines = {} } })
-  h.eq(M.parse("/cast [help]Renew; Smite")[2], { name = "Smite", lines = {} })
+  h.eq(placed(M.parse("/cast [@cursor]Blizzard")), { { name = "Blizzard", lines = {} } })
+  h.eq(placed(M.parse("/cast [help]Renew; Smite"))[2], { name = "Smite", lines = {} })
   h.eq(M.parse("/cast [help][@focus]Renew")[1].lines, {})
   h.eq(M.parse("/cast [nohelp]Smite")[1].lines, {})
 end)
@@ -43,6 +52,20 @@ test("unsupported or malformed input is nil", function()
 end)
 
 test("a trailing semicolon is ignored, as the game does", function()
-  h.eq(M.parse("/cast [help]Renew;[harm]Smite; "), {
+  h.eq(placed(M.parse("/cast [help]Renew;[harm]Smite; ")), {
     { name = "Renew", lines = { "friend" } }, { name = "Smite", lines = { "enemy" } } })
+end)
+
+test("a cast always runs when nothing but its target decides it", function()
+  local function always(text) return M.parse(text)[1].always end
+  h.eq(always("/cast Water Shield"), true)
+  h.eq(always("/cast [@mouseover] Heal"), true)
+  h.eq(always("/cast [target=focus] Heal"), true)
+  h.eq(always("/cast [help] Heal"), true)
+  h.eq(always("/cast [mod:shift] Heal"), false)
+  h.eq(always("/cast [combat] Heal"), false)
+  h.eq(always("/cast [nodead] Heal"), false)
+  h.eq(always("/cast [help][harm] Heal"), false)
+  h.eq(M.parse("/cast [help] Heal")[1].targeted, true)
+  h.eq(M.parse("/cast Heal")[1].targeted, false)
 end)
