@@ -1,7 +1,7 @@
 # ClickGrid
 
 A World of Warcraft: Forever addon that shows a grid of what your mouse clicks do, read from
-[Clicked](https://github.com/Snakybo/Clicked), Clique or the game's own click casting. Mouse buttons are rows;
+[Clicked](https://github.com/Snakybo/Clicked), Clique, the game's own click casting or its Key Bindings. Mouse buttons are rows;
 modifiers are columns. Change a binding and the grid follows.
 
 ## Requirements

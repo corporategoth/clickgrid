@@ -194,7 +194,14 @@ other (with dimming on). An unrestricted cast that works everywhere is only the 
 of any addon's on the same click, so they replace the other sources' lines there, apart from the purple line. Its own
 plain left-click target and right-click menu are not drawn, and with nothing else set it counts as unused.
 
-For both, which has no friendly/enemy choice of its own, a spell that only helps is on the friendly line, one that
+**The game's Key Bindings** (and keys that addons set there, such as ShamanPower's) are read for every mouse button
+and wheel, with or without Ctrl, Shift and Alt: `GetBindingAction` for each key. A spell, item or macro binding is shown
+as that cast; anything else is shown by the name the game has for the command (a click on a frame shows as "Click
+frame"). They work away from unit frames, so they are on the purple line. Clicked and Clique bind their clicks over
+key bindings, so a key binding is hidden on a click where one of them has a cast on the purple line. The game's own
+camera and turn clicks and mouse wheel zoom are not drawn, and with nothing else bound this counts as unused.
+
+For the two above, which have no friendly/enemy choice of their own, a spell that only helps is on the friendly line, one that
 only harms is on the enemy line, and any other is on both.
 
 ### Where a spell or item goes

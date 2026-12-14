@@ -20,6 +20,7 @@ Core\ClickedMap.lua
 Core\Records.lua
 Core\CliqueMap.lua
 Core\BlizzardMap.lua
+Core\KeyMap.lua
 Core\Model.lua
 Core\TargetLine.lua
 Core\Layout.lua
@@ -32,6 +33,7 @@ UI\Report.lua
 Sources\Clicked.lua
 Sources\Clique.lua
 Sources\Blizzard.lua
+Sources\Keys.lua
 UI\Grid.lua
 UI\Castable.lua
 UI\EditMode.lua
