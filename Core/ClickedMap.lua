@@ -19,9 +19,21 @@ local function castsAnything(text)
   return false
 end
 
+-- What a frame target asks for: "HELP", "HARM" or "ANY", and "ALIVE", "DEAD" or "ANY". Clicked keeps these as the
+-- flags friendly 1, hostile 2, alive 4, dead 8 (the earlier versions as two strings); one of a pair narrows it.
+local function reading(hovercast)
+  if not hovercast then return "ANY", "ANY" end
+  local flags = hovercast.flags
+  if type(flags) ~= "number" then return hovercast.hostility or "ANY", hovercast.vitals or "ANY" end
+  local function has(bit) return flags % (bit * 2) >= bit end
+  local hostility = (has(1) and not has(2)) and "HELP" or (has(2) and not has(1)) and "HARM" or "ANY"
+  local vitals = (has(4) and not has(8)) and "ALIVE" or (has(8) and not has(4)) and "DEAD" or "ANY"
+  return hostility, vitals
+end
+
 local function frameLines(hovercast)
-  local hostility = hovercast and hovercast.hostility or "ANY"
-  local dead = hovercast and hovercast.vitals == "DEAD"
+  local hostility, vitals = reading(hovercast)
+  local dead = vitals == "DEAD"
   local out = {}
   if hostility ~= "HARM" then out[#out + 1] = dead and "friendDead" or "friend" end
   if hostility ~= "HELP" then out[#out + 1] = dead and "enemyDead" or "enemy" end
@@ -29,7 +41,8 @@ local function frameLines(hovercast)
 end
 
 local function restricted(hovercast)
-  return hovercast ~= nil and (hovercast.hostility ~= "ANY" or hovercast.vitals ~= "ANY")
+  local hostility, vitals = reading(hovercast)
+  return hovercast ~= nil and (hostility ~= "ANY" or vitals ~= "ANY")
 end
 
 local function loadCombat(binding)

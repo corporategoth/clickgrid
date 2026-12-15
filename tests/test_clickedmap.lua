@@ -46,6 +46,22 @@ test("frame placement table", function()
   h.eq(t({ fx.binding{ keybind = "SHIFT-BUTTON3", spell = "X", global = true } }), { "3|SHIFT global X" })
 end)
 
+test("frame placement from Clicked's flags (friendly 1, hostile 2, alive 4, dead 8)", function()
+  local function lines(flags, global)
+    local binding = fx.binding{ keybind = "CTRL-BUTTON4", spell = "X", frame = { "ANY", "ANY" }, global = global }
+    binding.targets.hovercast = { flags = flags }
+    return t({ binding })
+  end
+  h.eq(lines(0),  { "4|CTRL enemy X", "4|CTRL friend X" })
+  h.eq(lines(1),  { "4|CTRL friend X" })
+  h.eq(lines(2),  { "4|CTRL enemy X" })
+  h.eq(lines(1 + 8), { "4|CTRL friendDead X" })
+  h.eq(lines(2 + 4), { "4|CTRL enemy X" })
+  h.eq(lines(3),  { "4|CTRL enemy X", "4|CTRL friend X" })
+  h.eq(lines(1, true), { "4|CTRL friend X", "4|CTRL global X" })
+  h.eq(lines(0, true), { "4|CTRL global X" })
+end)
+
 test("macros", function()
   local mac = fx.binding{ keybind = "CTRL-BUTTON1", type = "MACRO", macro = fx.PALADIN, frame = { "ANY", "ANY" }, global = true }
   h.eq(t({ mac }), { "1|CTRL enemy Holy Strike", "1|CTRL enemyDead Cannibalize",

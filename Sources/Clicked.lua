@@ -129,7 +129,8 @@ function Source.describe(lines)
       local action, targets = binding.action or {}, binding.targets or {}
       local hover = targets.hovercast or {}
       local frame = targets.hovercastEnabled
-          and string.format("%s %s", tostring(hover.hostility), tostring(hover.vitals)) or "no"
+          and (hover.flags ~= nil and ("flags " .. tostring(hover.flags))
+            or string.format("%s %s", tostring(hover.hostility), tostring(hover.vitals))) or "no"
       local line = string.format("  %s %s order %s, unit frames %s, elsewhere %s", tostring(binding.actionType),
         tostring(binding.keybind), tostring(action.executionOrder), frame, targets.regularEnabled and "yes" or "no")
       if binding.actionType == "MACRO" then
