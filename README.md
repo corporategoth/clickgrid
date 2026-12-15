@@ -37,6 +37,7 @@ Bindings** under ClickGrid.
 | Line | Shows |
 | --- | --- |
 | Top, green | Cast on a friendly unit frame |
+| Middle, yellow | Cast on any unit frame, friend or enemy, with neither chosen (shown once, not on both lines) |
 | Middle, purple | A binding that works away from unit frames too |
 | Middle, white | Select target, unit menu |
 | Bottom, red | Enemy cast, while a living enemy is targeted |

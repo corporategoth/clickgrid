@@ -98,3 +98,11 @@ test("a wide column header widens its column", function()
   local L = ns.Layout.compute(build{ { 1, "", "friend", "f" } }, cfg{ colNames = { [""] = "Normal" } }, measure)
   h.eq(L.cols[""].w, 64)
 end)
+
+test("a cast for friend or enemy sits in the middle, above the global one, and gets its own line", function()
+  local L = ns.Layout.compute(build{ { 1, "", "friend", "f" }, { 1, "", "either", "e" }, { 1, "", "global", "g" },
+                                     { 1, "", "enemy", "x" } }, cfg(), measure)
+  local either, global = yOf(L, "1|", "either"), yOf(L, "1|", "global")
+  h.eq({ L.rows[1].h, either < global, either > yOf(L, "1|", "friend"), global < yOf(L, "1|", "enemy") },
+    { 2 + 4 * 10 + 2, true, true, true })
+end)

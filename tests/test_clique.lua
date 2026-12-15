@@ -37,7 +37,7 @@ end
 test("a default binding is on unit frames, on the side the spell can act on", function()
   local w = clique({ bind("BUTTON1", "Heal", "default"), bind("BUTTON2", "Bolt", "default"),
     bind("BUTTON3", "Blink", "default"), bind("BUTTON4", "Heal") })
-  h.eq(drawn(w), { "1 friend Heal", "2 enemy Bolt", "3 enemy Blink", "3 friend Blink" })
+  h.eq(drawn(w), { "1 friend Heal", "2 enemy Bolt", "3 either Blink" })
 end)
 
 test("friend and enemy restrict a binding and beat an unrestricted one on that unit", function()

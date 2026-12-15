@@ -35,6 +35,8 @@ test("range unit table", function()
     h.eq(C.rangeUnit(line, friend, foe), "target")
     h.eq(C.rangeUnit(line, foe, none), nil)
   end
+  h.eq(C.rangeUnit("either", friend, foe), "target")
+  h.eq(C.rangeUnit("either", foe, none), nil)
   h.eq(C.rangeUnit("special", friend, foe), nil)
 end)
 

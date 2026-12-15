@@ -59,7 +59,7 @@ separately. It never hides, moves or resizes anything.
   load setting, or `combat`/`nocombat` in a macro clause), and Clicked's form and pet settings
  .
 - Range needs a unit: for friendly and friendly dead lines, the mouseover unit if it is
-  friendly, else the target if friendly; for enemy lines and global lines, the target. With no suitable
+  friendly, else the target if friendly; for enemy, either and global lines, the target. With no suitable
   unit, or a spell with no range, range never dims.
 - Items: item usability, range and cooldown where readable.
 - An unreadable or unknown answer never dims.
@@ -74,7 +74,7 @@ before the name. Items use the item icon, unsorted macros their Clicked macro ic
 typed labels are always words. Joined casts in icon mode sit side by side. Icon size can be
 set; by default it matches the line's font size. Dimming applies to icons too.
 
-Icons have no text color, so in icon mode green, red, gray and purple would be lost. Each cast icon can
+Icons have no text color, so in icon mode green, red, gray, yellow and purple would be lost. Each cast icon can
 have a thin border in its line's color; it is on by default.
 
 ## Header labels
@@ -145,6 +145,7 @@ overrides) uses the button number, so renaming never loses anything.
 
 ```
 top      friendly        green, shown whenever bound
+middle   either          yellow, centered: a cast on unit frames for friend and enemy alike
 middle   global          purple, centered
 middle   special         white, centered ("Select", "Menu")
 bottom   target line     red or gray, one of three at a time
@@ -188,7 +189,8 @@ Every source that has something is read, and their casts share the grid.
 "hovercast" and "global" put it on the purple line (and on frames too), except plain left and right clicks. "friend"
 and "enemy" restrict it and beat an unrestricted binding on that unit; otherwise a binding that names a combat phase
 or specialization beats one that does not, then the later one wins. A cast limited to one combat phase dims in the
-other (with dimming on). An unrestricted cast that works everywhere is only the purple line.
+other (with dimming on). An unrestricted cast that works everywhere is only the purple line, and one that is only on unit frames, with neither
+friendly nor hostile chosen, is the yellow line (the same for Clicked and the game's own click casting).
 
 **The game's click casting** (`C_ClickBindings`) is unit frames only. Its spell, macro and pet bindings run instead
 of any addon's on the same click, so they replace the other sources' lines there, apart from the purple line. Its own

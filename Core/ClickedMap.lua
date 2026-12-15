@@ -34,6 +34,8 @@ end
 local function frameLines(hovercast)
   local hostility, vitals = reading(hovercast)
   local dead = vitals == "DEAD"
+  -- A cast for friend and foe alike is one line of its own, not the same cast twice.
+  if hostility == "ANY" and not dead then return { "either" } end
   local out = {}
   if hostility ~= "HARM" then out[#out + 1] = dead and "friendDead" or "friend" end
   if hostility ~= "HELP" then out[#out + 1] = dead and "enemyDead" or "enemy" end

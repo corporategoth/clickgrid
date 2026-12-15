@@ -6,7 +6,7 @@ local Castable = {}
 ns.Castable = Castable
 
 local FRIENDLY = { friend = true, friendDead = true }
-local TARGETED = { enemy = true, enemyDead = true, global = true }
+local TARGETED = { enemy = true, enemyDead = true, either = true, global = true }
 
 function Castable.rangeUnit(line, mouseover, target)
   if FRIENDLY[line] then

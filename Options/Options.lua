@@ -7,9 +7,9 @@ ns.Options = Options
 
 local LINES = {
   friend = "Friendly", enemy = "Enemy", friendDead = "Friendly dead", enemyDead = "Enemy dead",
-  global = "Global", special = "Select and menu",
+  either = "Friend or enemy", global = "Global", special = "Select and menu",
 }
-local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "global", "special" }
+local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "either", "global", "special" }
 local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
 local INHERIT = "inherit"
 local FONT_ITEM, FONT_BOX = "ClickGridFontItem", "ClickGridFontDropdown"

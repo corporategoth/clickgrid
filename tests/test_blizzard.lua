@@ -42,8 +42,8 @@ test("spells, macros, pet actions and added target or menu clicks are read; the 
     info(1, 1, "Button6", 64), info(1, 1, "Nonsense") })
   w.macros[5] = { name = "Greet", body = "/wave" }
   local out, slots = drawn(w)
-  h.eq(out, { "1|CTRL special Menu", "1|SHIFT friend Heal", "3| enemy Bolt", "4|CTRL-SHIFT enemy Blink",
-    "4|CTRL-SHIFT friend Blink", "5|ALT global Greet" })
+  h.eq(out, { "1|CTRL special Menu", "1|SHIFT friend Heal", "3| enemy Bolt", "4|CTRL-SHIFT either Blink",
+    "5|ALT global Greet" })
   h.eq(slots, { "1|SHIFT", "3|", "4|CTRL-SHIFT", "5|ALT" })
 end)
 

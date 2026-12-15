@@ -4,7 +4,7 @@ local _, ns = ...
 local Model = {}
 ns.Model = Model
 
-local LINES = { "friend", "friendDead", "enemy", "enemyDead", "global", "special" }
+local LINES = { "friend", "friendDead", "enemy", "enemyDead", "either", "global", "special" }
 local TARGET_LINES = { friendDead = true, enemy = true, enemyDead = true }
 local BASE_ROWS = { 1, 3, 2, 5, 4 }
 local BASE_COLS = { "", "CTRL", "SHIFT", "ALT" }

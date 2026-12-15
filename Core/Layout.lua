@@ -6,7 +6,7 @@ local Layout = {}
 ns.Layout = Layout
 
 local TARGETS = { "enemy", "enemyDead", "friendDead" }
-local MIDDLE = { "global", "special" }
+local MIDDLE = { "either", "global", "special" }
 
 local function largest(map)
   local out = 0
@@ -61,7 +61,7 @@ function Layout.compute(model, cfg, measure)
       local cell = model.cells[slot]
       if cell then
         measured[slot] = {}
-        for _, kind in ipairs({ "friend", "global", "special", "enemy", "enemyDead", "friendDead" }) do
+        for _, kind in ipairs({ "friend", "either", "global", "special", "enemy", "enemyDead", "friendDead" }) do
           if cell[kind] then
             local w, hh = measure(cell[kind], kind, button, mods, cell.runs[kind])
             textW[mods] = math.max(textW[mods], w)

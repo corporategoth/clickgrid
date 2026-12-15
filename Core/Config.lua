@@ -23,7 +23,7 @@ function Config.defaults()
       kinds = {
         friend = { color = { 0.1, 1, 0.1, 1 } }, enemy = { color = { 1, 0.1, 0.1, 1 } },
         friendDead = { color = copy(gray) }, enemyDead = { color = copy(gray) },
-        global = { color = { 0.75, 0.3, 1, 1 } }, special = { color = { 1, 1, 1, 1 } },
+        either = { color = { 1, 0.7, 0.1, 1 } }, global = { color = { 0.75, 0.3, 1, 1 } }, special = { color = { 1, 1, 1, 1 } },
       },
       rows = {}, cols = {}, cells = {},
     },
