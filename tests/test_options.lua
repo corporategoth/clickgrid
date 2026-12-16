@@ -223,5 +223,17 @@ test("controls take thirds of a line, so a line of three fills it", function()
   local layout = O.table().args.layout.args
   local general = O.table().args.general.args
   h.eq({ general.locked.relWidth, general.dropEmpty.relWidth, layout.order.args.edit.relWidth },
-       { 0.333, 0.666, 0.666 })
+       { 0.333, 0.333, 0.666 })
+end)
+
+test("hiding unlearned spells is a checkbox on one line with their opacity", function()
+  local w, O = started()
+  local function general() return O.table().args.general.args end
+  local box = general().hideUnlearned
+  h.eq({ box.type, box.name, box.get(), general().unlearned }, { "toggle", "Hide unlearned spells", true, nil })
+  h.eq({ general().dropEmpty.order + 1, box.order + 1 }, { box.order, general().unlearnedAlpha.order })
+  box.set(nil, false)
+  h.eq({ w.ns.settings().unlearned, general().unlearnedAlpha.disabled() }, { "dim", false })
+  general().hideUnlearned.set(nil, true)
+  h.eq({ w.ns.settings().unlearned, general().unlearnedAlpha.disabled() }, { "hide", true })
 end)
