@@ -1,6 +1,6 @@
 -- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 
--- Saved settings: one shared set, or a set of a character's own. Typed labels are saved for one character, or for all.
+-- Saved settings: one shared set, or a set of a character's own. Typed labels are part of the settings.
 local _, ns = ...
 local Config = {}
 ns.Config = Config
@@ -36,6 +36,7 @@ function Config.defaults()
     headers = { row = "words", col = "words" },
     dimUnusable = { enabled = false, alpha = 0.4, cooldown = true, resource = true, range = true, conditions = true },
     buttonNames = {}, colNames = {},
+    labels = {},
     order = { rows = {}, cols = {} },
     gear = true, rightClick = "off",
     lines = { enabled = false, color = { 1, 1, 1, 0.5 }, thickness = 1, headers = true },
@@ -83,12 +84,51 @@ local function sound(db, holder, key, path)
   if holder[key] then repair(db, holder[key], Config.defaults(), path) end
 end
 
+function Config.otherCharacters(db, charKey)
+  local out = {}
+  for key in pairs(db.chars) do
+    if key ~= charKey then out[#out + 1] = key end
+  end
+  table.sort(out)
+  return out
+end
+
+-- Labels were once kept apart from the settings. One whose line is already labelled where it is going is kept in
+-- db.damaged rather than lost.
+local function moveLabels(db, source, settings, path)
+  for key, label in pairs(source or {}) do
+    if settings.labels[key] == nil then
+      settings.labels[key] = copy(label)
+    else
+      if type(db.damaged) ~= "table" then db.damaged = {} end
+      db.damaged[path .. "." .. tostring(key)] = label
+    end
+  end
+end
+
+-- Each character's labels go into the settings it is using, the one logging in first; those saved for all characters
+-- then fill what is left of every set.
+local function labelsIntoSettings(db, charKey)
+  local others = Config.otherCharacters(db, charKey)
+  table.insert(others, 1, charKey)
+  for _, key in ipairs(others) do
+    local char = db.chars[key]
+    moveLabels(db, char.overrides, (not char.useShared and char.own) or db.shared, "labels." .. tostring(key))
+    char.overrides = nil
+  end
+  moveLabels(db, db.overrides, db.shared, "labels.all")
+  for _, key in ipairs(others) do
+    local own = db.chars[key].own
+    if own then moveLabels(db, db.overrides, own, "labels.all." .. tostring(key)) end
+  end
+  db.overrides = nil
+end
+
 -- oldKey is how the character was named by earlier builds; what was saved under it moves to charKey once.
 function Config.init(db, charKey, oldKey)
   if db.version ~= nil and type(db.version) ~= "number" then setAside(db, db, "version", "version") end
   sound(db, db, "shared", "shared")
   wantTable(db, db, "overrides", "overrides")
-  db.overrides = db.overrides or {}
   wantTable(db, db, "chars", "chars")
   db.chars = db.chars or {}
   for key in pairs(db.chars) do
@@ -112,11 +152,16 @@ function Config.init(db, charKey, oldKey)
     end
     db.version = 2
   end
+  db.version = db.version or 2
   db.shared = fill(db.shared or {}, Config.defaults())
-  local char = db.chars[charKey] or { useShared = true }
-  char.overrides = char.overrides or {}
-  if char.own then fill(char.own, Config.defaults()) end
-  db.chars[charKey] = char
+  db.chars[charKey] = db.chars[charKey] or { useShared = true }
+  for _, char in pairs(db.chars) do
+    if char.own then fill(char.own, Config.defaults()) end
+  end
+  if db.version < 3 then
+    labelsIntoSettings(db, charKey)
+    db.version = 3
+  end
   return db
 end
 
@@ -128,14 +173,6 @@ function Config.visible(settings, inCombat, forced)
   if settings.showWhen == "combat" then return inCombat == true end
   if settings.showWhen == "nocombat" then return inCombat ~= true end
   return true
-end
-
--- The labels in force: those saved for all characters, each replaced by this character's own for the same line.
-function Config.labels(db, charKey)
-  local out = {}
-  for key, label in pairs(db.overrides) do out[key] = label end
-  for key, label in pairs(db.chars[charKey].overrides) do out[key] = label end
-  return out
 end
 
 function Config.get(db, charKey)
@@ -156,13 +193,4 @@ function Config.copyFrom(db, charKey, otherKey)
   local settings = copy(Config.get(db, otherKey))
   local char = db.chars[charKey]
   char.own, char.useShared = settings, false
-end
-
-function Config.otherCharacters(db, charKey)
-  local out = {}
-  for key in pairs(db.chars) do
-    if key ~= charKey then out[#out + 1] = key end
-  end
-  table.sort(out)
-  return out
 end

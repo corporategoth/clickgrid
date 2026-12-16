@@ -19,7 +19,7 @@ test("init fills gaps and keeps values including false", function()
   h.eq(s.styles.kinds.friend.color, false)
   h.eq(s.styles.kinds.enemy.color, { 1, 0.1, 0.1, 1 })
   h.eq(db.chars.A.useShared, true)
-  h.eq(db.chars.A.overrides, {})
+  h.eq({ s.labels, db.chars.A.overrides }, { {} })
 end)
 
 test("switching to own copies shared and later edits do not leak", function()
@@ -33,17 +33,18 @@ test("switching to own copies shared and later edits do not leak", function()
   h.eq(Config.get(db, "A").layout.padding, 99)
 end)
 
-test("copyFrom is deep, works from shared or own, and keeps overrides", function()
+test("copyFrom is deep, works from shared or own, and takes the labels", function()
   local db = Config.init(Config.init(Config.init({}, "A"), "B"), "C")
-  db.chars.A.overrides = { x = { text = "mine" } }
-  db.chars.B.overrides = { y = { text = "theirs" } }
+  db.chars.B.own = nil
+  Config.setUseShared(db, "B", false)
+  Config.get(db, "B").labels = { y = { text = "theirs" } }
   Config.setUseShared(db, "B", false)
   Config.get(db, "B").layout.gap = 50
   Config.copyFrom(db, "A", "B")
   h.eq({ db.chars.A.useShared, Config.get(db, "A").layout.gap }, { false, 50 })
   Config.get(db, "A").layout.gap = 1
   h.eq(Config.get(db, "B").layout.gap, 50)
-  h.eq(db.chars.A.overrides, { x = { text = "mine" } })
+  h.eq(Config.get(db, "A").labels, { y = { text = "theirs" } })
   Config.copyFrom(db, "A", "C")
   h.eq(Config.get(db, "A").layout.gap, 8)
 end)
@@ -74,4 +75,27 @@ test("the grid shows always, only in combat or only out of it, and a window or e
   h.eq({ when("combat", false, true), when("nocombat", true, true) }, { true, true })
   h.eq({ when("always", false, true, false), when("combat", true, true, false) }, { false, false })
   h.eq(when("nonsense", true), true)
+end)
+
+-- Labels were once kept for each character apart from the settings, and briefly for all characters beside them.
+test("labels kept apart from the settings move into the settings in use", function()
+  local function old(text) return { text = text } end
+  local db = Config.init({ version = 2,
+    overrides = { ["2||global"] = old("account"), ["1||friend"] = old("account loses") },
+    chars = {
+      Me = { useShared = true, overrides = { ["1||friend"] = old("mine") } },
+      Alt = { useShared = true, overrides = { ["1||friend"] = old("alt loses"), ["3||enemy"] = old("alt") } },
+      Own = { useShared = false, own = {}, overrides = { ["4||friend"] = old("own") } },
+    } }, "Me")
+  h.eq(Config.get(db, "Me").labels,
+    { ["1||friend"] = old("mine"), ["3||enemy"] = old("alt"), ["2||global"] = old("account") })
+  h.eq(Config.get(db, "Own").labels,
+    { ["4||friend"] = old("own"), ["2||global"] = old("account"), ["1||friend"] = old("account loses") })
+  h.eq({ db.version, db.overrides, db.chars.Me.overrides, db.chars.Alt.overrides }, { 3 })
+  -- What lost its place is kept.
+  h.eq(db.damaged["labels.Alt.1||friend"], old("alt loses"))
+  -- Once moved, a deleted label stays deleted.
+  Config.get(db, "Me").labels["1||friend"] = nil
+  Config.init(db, "Alt")
+  h.eq(Config.get(db, "Alt").labels["1||friend"], nil)
 end)

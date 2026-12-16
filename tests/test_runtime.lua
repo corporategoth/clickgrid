@@ -52,10 +52,10 @@ end)
 test("an old record is claimed once, and never replaces one under the new name", function()
   local db = labeled("A")
   Config.init(db, "A B", "A")
-  h.eq({ db.chars["A B"].overrides["1||friend"].text, db.chars.A }, { "Mine", nil })
+  h.eq({ db.shared.labels["1||friend"].text, db.chars.A }, { "Mine", nil })
   db.chars.A = { useShared = true, overrides = {} }
   Config.init(db, "A B", "A")
-  h.eq(db.chars["A B"].overrides["1||friend"].text, "Mine")
+  h.eq(db.shared.labels["1||friend"].text, "Mine")
 end)
 
 test("wrongly typed saved data falls back to defaults, keeps what it replaced and raises nothing", function()
