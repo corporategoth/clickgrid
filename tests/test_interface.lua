@@ -72,7 +72,7 @@ test("typed label text is kept without pressing Enter", function()
   box:Fire("OnTextChanged", "Mend")
   h.eq(O.table().args.names.args.labels.args.text.get(), "Mend")
   local args = O.table().args.names.args.labels.args
-  args.add.func(); w.flush()
+  args.save.func(); w.flush()
   h.eq(w.ns.overrides()["1||friend"].text, "Mend")
 end)
 

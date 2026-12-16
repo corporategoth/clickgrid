@@ -81,7 +81,7 @@ describe("ClickGrid in a fake Forever client", function()
     wow:flush()
     -- Each tab shows something only it has, so a click that does nothing cannot pass.
     for _, page in ipairs({ { "Layout", "Edit order on the grid" }, { "Appearance", "Change the text of" },
-        { "Names & labels", "Set label" }, { "General", "Enable the grid" } }) do
+        { "Names & labels", "Ignore dimming" }, { "General", "Enable the grid" } }) do
       wow:click(page[1])
       wow:flush()
       expect(wow:texts()):to_contain(page[2])

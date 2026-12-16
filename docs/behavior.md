@@ -401,16 +401,22 @@ Names are settings, so they are shared or per character.
 
 ## Label options
 
+The form has the cell (**Row**, **Column**, **Line**), **Saved for**, **Display**, **Text** and **Ignore dimming**,
+then **Save** and **Cancel**. **Cancel** clears the form and changes nothing.
+
 **Saved for** chooses **This character** (the default) or **All characters**. The list marks those for all
 characters, and says when this character's own label replaces one. Each listed label can be edited (changing its
-place or who it is saved for moves it) or deleted. Each has two
-choices, both off, and both are always offered:
+place or who it is saved for moves it) or deleted.
 
+**Display** chooses one of:
+
+- **Show** (the default): the label takes the line's place.
 - **Always show**: the label shows whatever is targeted. On the three target lines that means a line of its own
   in the middle, so it cannot overlap the casts that follow the target. Other lines always show anyway.
-- **Ignore dimming**. Without it, a label that replaces a cast dims when that cast would, unlearned included
- . A label on a line where nothing was read has nothing to check and
-  stays bright.
+- **Always hide**: the line is left empty. **Text** and **Ignore dimming** are turned off.
+
+**Ignore dimming** is off by default. Without it, a label that replaces a cast dims when that cast would, unlearned
+included. A label on a line where nothing was read has nothing to check and stays bright.
 
 ## Settings pages and window
 
