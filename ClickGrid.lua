@@ -17,7 +17,11 @@ local queued, complained, loggedIn
 local lastEntries = {}
 
 function ns.settings() return ns.Config.get(ns.db, ns.charKey) end
-function ns.overrides() return ns.db.chars[ns.charKey].overrides end
+-- The labels saved for this character, or with `global` those saved for all characters.
+function ns.overrides(global)
+  if global then return ns.db.overrides end
+  return ns.db.chars[ns.charKey].overrides
+end
 
 local function say(text)
   print("ClickGrid: " .. text)
@@ -86,7 +90,7 @@ local function rebuild()
   ns.pending.spell, ns.pending.item = {}, {}
   lastEntries = readSources()
   local settings = ns.settings()
-  local model = ns.Model.build(lastEntries, ns.overrides(), settings.dropEmpty, settings.unlearned,
+  local model = ns.Model.build(lastEntries, ns.Config.labels(ns.db, ns.charKey), settings.dropEmpty, settings.unlearned,
     settings.order)
   ns.Grid.rebuild(model, settings)
   updateTarget()
@@ -127,7 +131,7 @@ local function debugText()
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Text placement:"
   for _, line in ipairs(ns.Grid.describe()) do lines[#lines + 1] = line end
-  for _, line in ipairs(ns.Report.describe(ns.settings(), ns.overrides())) do lines[#lines + 1] = line end
+  for _, line in ipairs(ns.Report.describe(ns.settings(), ns.overrides(), ns.overrides(true))) do lines[#lines + 1] = line end
   -- "|" starts an escape code in the game's text boxes.
   return (table.concat(lines, "\n"):gsub("|", "/"))
 end

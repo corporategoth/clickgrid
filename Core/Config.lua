@@ -1,6 +1,6 @@
 -- Copyright 2018-2026 Preston A. Elder <prez@neuromancy.net>. Released under a modified MIT license (MIT + Attribution); see the LICENSE file for details.
 
--- Saved settings: one shared set, or a set of a character's own. Typed labels are always per character.
+-- Saved settings: one shared set, or a set of a character's own. Typed labels are saved for one character, or for all.
 local _, ns = ...
 local Config = {}
 ns.Config = Config
@@ -87,6 +87,8 @@ end
 function Config.init(db, charKey, oldKey)
   if db.version ~= nil and type(db.version) ~= "number" then setAside(db, db, "version", "version") end
   sound(db, db, "shared", "shared")
+  wantTable(db, db, "overrides", "overrides")
+  db.overrides = db.overrides or {}
   wantTable(db, db, "chars", "chars")
   db.chars = db.chars or {}
   for key in pairs(db.chars) do
@@ -126,6 +128,14 @@ function Config.visible(settings, inCombat, forced)
   if settings.showWhen == "combat" then return inCombat == true end
   if settings.showWhen == "nocombat" then return inCombat ~= true end
   return true
+end
+
+-- The labels in force: those saved for all characters, each replaced by this character's own for the same line.
+function Config.labels(db, charKey)
+  local out = {}
+  for key, label in pairs(db.overrides) do out[key] = label end
+  for key, label in pairs(db.chars[charKey].overrides) do out[key] = label end
+  return out
 end
 
 function Config.get(db, charKey)

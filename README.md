@@ -64,8 +64,8 @@ work while unlocked or always. With **Always**, a locked grid no longer lets mou
 | Appearance | Fonts and colors, header icon colors, backgrounds, lines between cells, border |
 | Names & labels | Names for rows and columns, and your own text for any line of any cell |
 
-Settings are shared or per character, and can be copied from another character. Typed labels are always per
-character and can be edited or deleted. A label can be set to **Always show** (whatever you target) and to
+Settings are shared or per character, and can be copied from another character. A typed label is saved for this
+character or for all characters (yours wins where both label the same line), and can be edited or deleted. A label can be set to **Always show** (whatever you target) and to
 **Ignore dimming**; otherwise a label that replaces a cast dims when that cast would.
 
 ## Reordering

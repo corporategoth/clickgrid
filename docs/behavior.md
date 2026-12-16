@@ -268,7 +268,8 @@ single macro holding all of its casts. For example:
 
 The player can type their own text for any cell line (button, modifiers and one of: friendly, enemy,
 enemy dead, friendly dead, global, special). It replaces what was read, can fill an empty line, and stays
-until removed. A line can also be set to hidden. Overrides are saved per character. The
+until removed. A line can also be set to hidden. An override is saved for one character or for all characters; where
+both are set for the same line, the character's own applies, whole (a hidden line included). The
 settings screen lists them all, so a stale one is easy to find and remove.
 
 ## Sizing
@@ -339,7 +340,7 @@ saved. A setting and a slash command show or hide it; `/clickgrid` opens setting
   for every character using them.
 - A character can copy another character's settings into its own. This covers appearance, sizing,
   position and lock.
-- Overrides are per character and are never shared or copied.
+- Overrides are not part of the settings: they are not switched by shared settings and are never copied.
 - A character starts on shared settings.
 
 ## Row and column order
@@ -400,7 +401,9 @@ Names are settings, so they are shared or per character.
 
 ## Label options
 
-Each listed label can be edited (changing its place moves it) or deleted. Each has two
+**Saved for** chooses **This character** (the default) or **All characters**. The list marks those for all
+characters, and says when this character's own label replaces one. Each listed label can be edited (changing its
+place or who it is saved for moves it) or deleted. Each has two
 choices, both off, and both are always offered:
 
 - **Always show**: the label shows whatever is targeted. On the three target lines that means a line of its own

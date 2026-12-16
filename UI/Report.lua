@@ -58,7 +58,19 @@ local function otherCasting(lines)
   end
 end
 
-function Report.describe(settings, overrides)
+local function labels(lines, overrides, note)
+  local keys = {}
+  for key in pairs(overrides) do keys[#keys + 1] = tostring(key) end
+  table.sort(keys)
+  for _, key in ipairs(keys) do
+    local override = type(overrides[key]) == "table" and overrides[key] or {}
+    lines[#lines + 1] = string.format("  label %s%s: %s%s%s", key, note,
+      override.hidden and "(hidden)" or tostring(override.text),
+      override.always and " (always shown)" or "", override.noDim and " (no dimming)" or "")
+  end
+end
+
+function Report.describe(settings, overrides, shared)
   local lines = { "", "Versions and screen:",
     string.format("  ClickGrid %s, Clicked %s", metadata("ClickGrid"), metadata("Clicked")), screen(),
     "", "Settings that change what is shown:",
@@ -66,15 +78,8 @@ function Report.describe(settings, overrides)
       settings.dimUnusable.enabled and "on" or "off", yes(settings.dropEmpty),
       yes(ns.db.chars[ns.charKey].useShared)),
     "", "Your typed labels:" }
-  local keys = {}
-  for key in pairs(overrides) do keys[#keys + 1] = tostring(key) end
-  table.sort(keys)
-  for _, key in ipairs(keys) do
-    local override = type(overrides[key]) == "table" and overrides[key] or {}
-    lines[#lines + 1] = string.format("  label %s: %s%s%s", key,
-      override.hidden and "(hidden)" or tostring(override.text),
-      override.always and " (always shown)" or "", override.noDim and " (no dimming)" or "")
-  end
+  labels(lines, overrides, "")
+  labels(lines, shared or {}, " [all characters]")
   for _, source in ipairs(ns.sources) do
     if source.describe then source.describe(lines) end
   end
