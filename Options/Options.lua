@@ -12,6 +12,12 @@ local LINES = {
 local LINE_ORDER = { "friend", "enemy", "friendDead", "enemyDead", "either", "global", "special" }
 local MODES = { show = "Show", always = "Always show", hide = "Always hide" }
 local MODE_ORDER = { "show", "always", "hide" }
+local ANCHORS = {
+  TOPLEFT = "Top left", TOP = "Top middle", TOPRIGHT = "Top right",
+  LEFT = "Left", CENTER = "Center", RIGHT = "Right",
+  BOTTOMLEFT = "Bottom left", BOTTOM = "Bottom middle", BOTTOMRIGHT = "Bottom right",
+}
+local ANCHOR_ORDER = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
 local MOD_ORDER = { "", "CTRL", "SHIFT", "ALT", "CTRL-SHIFT", "CTRL-ALT", "SHIFT-ALT", "CTRL-SHIFT-ALT" }
 local INHERIT = "inherit"
 local FONT_ITEM, FONT_BOX = "ClickGridFontItem", "ClickGridFontDropdown"
@@ -332,6 +338,10 @@ local function generalPage()
     unlearnedAlpha = onlyWhen(function() return S().unlearned == "dim" end,
       slider("Unlearned opacity", 0.1, 0.9, 0.05,
       function() return S().unlearnedAlpha end, function(v) S().unlearnedAlpha = v end)),
+    anchor = choice("Anchor point", ANCHORS, function() return S().position.point end,
+      function(v) ns.Grid.setAnchor(v) end, { sorting = ANCHOR_ORDER,
+        desc = "The point of the grid that stays put. The grid grows away from it: from the top left, to the right "
+          .. "and down." }),
     dimHeader = option("header", "Dim casts you cannot use right now"),
     dimEnabled = toggle("Enable", function() return S().dimUnusable.enabled end,
       function(v) S().dimUnusable.enabled = v end),

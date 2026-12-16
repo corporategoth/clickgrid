@@ -331,7 +331,12 @@ right; row headers top, center or bottom. Both default to center.
 
 Drag the grid while unlocked. When locked it cannot be moved and, except for the gear and the right-click
 setting below, does not take mouse clicks. Position is
-saved. A setting and a slash command show or hide it; `/clickgrid` opens settings.
+saved.
+
+The **Anchor point** (General) is the point of the grid that stays put when the grid changes size: one of the four
+corners, the middle of an edge, or the center. The grid grows away from it, so a top left anchor grows right and
+down. Choosing another does not move the grid, and dragging keeps it. A grid that was never moved is anchored at
+its center. Dragging a column edge holds the top left corner until the drag ends. A setting and a slash command show or hide it; `/clickgrid` opens settings.
 
 ## Settings storage
 

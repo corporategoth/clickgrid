@@ -119,12 +119,60 @@ test("lock stops mouse input; an empty grid keeps a handle only while unlocked",
   h.eq(ns.Grid.frame:IsShown(), true)
 end)
 
-test("dragging saves a top left position", function()
-  local w = started()
-  local frame = w.ns.Grid.frame
+local function drop(frame)
   frame.scripts.OnDragStart(frame)
   frame.scripts.OnDragStop(frame)
-  h.eq(w.ns.settings().position, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 100, y = 500 })
+end
+
+-- The fake's frame has its left edge at 100 and its top at 500.
+local function corners(frame)
+  local w, hh = frame:GetWidth(), frame:GetHeight()
+  return {
+    TOPLEFT = { 100, 500 }, TOP = { 100 + w / 2, 500 }, TOPRIGHT = { 100 + w, 500 },
+    LEFT = { 100, 500 - hh / 2 }, CENTER = { 100 + w / 2, 500 - hh / 2 }, RIGHT = { 100 + w, 500 - hh / 2 },
+    BOTTOMLEFT = { 100, 500 - hh }, BOTTOM = { 100 + w / 2, 500 - hh }, BOTTOMRIGHT = { 100 + w, 500 - hh },
+  }
+end
+
+local function anchorControl(w) return w.ns.Options.table().args.general.args.anchor end
+
+test("the anchor point is what stays put, and choosing one does not move the grid", function()
+  local w = started()
+  local frame = w.ns.Grid.frame
+  local control = anchorControl(w)
+  h.eq({ control.name, control.get(), #control.sorting }, { "Anchor point", "CENTER", 9 })
+  for point, at in pairs(corners(frame)) do
+    anchorControl(w).set(nil, point); w.flush()
+    h.eq({ anchorControl(w).get(), w.ns.settings().position },
+         { point, { point = point, relativePoint = "BOTTOMLEFT", x = at[1], y = at[2] } })
+    h.eq({ frame.point[1], frame.point[3], frame.point[4], frame.point[5] }, { point, "BOTTOMLEFT", at[1], at[2] })
+  end
+end)
+
+test("dragging the grid keeps its anchor point", function()
+  local w = started()
+  local frame = w.ns.Grid.frame
+  drop(frame)
+  local at = corners(frame).CENTER
+  h.eq(w.ns.settings().position, { point = "CENTER", relativePoint = "BOTTOMLEFT", x = at[1], y = at[2] })
+  anchorControl(w).set(nil, "BOTTOMRIGHT"); w.flush()
+  drop(frame)
+  h.eq(w.ns.settings().position.point, "BOTTOMRIGHT")
+end)
+
+test("dragging a column width holds the top left corner, then gives the anchor back", function()
+  local w = started()
+  w.env.GetCursorPosition = function() return 0, 0 end
+  w.ns.settings().layout.mode = "manual"
+  anchorControl(w).set(nil, "TOPRIGHT"); w.flush()
+  local handle = w.ns.Grid.handles[1]
+  handle.scripts.OnMouseDown(handle)
+  h.eq(w.ns.settings().position.point, "TOPLEFT")
+  handle.scripts.OnMouseUp(handle)
+  h.eq({ w.ns.settings().position.point, w.ns.Grid.frame.point[1] }, { "TOPRIGHT", "TOPRIGHT" })
+  handle.scripts.OnMouseDown(handle)
+  w.env.SlashCmdList.CLICKGRID("lock"); w.flush()
+  h.eq(w.ns.settings().position.point, "TOPRIGHT")
 end)
 
 test("manual width drag has a floor", function()

@@ -325,14 +325,36 @@ local function applyTarget()
   for _, item in ipairs(targeted) do item.object:SetShown(item.kind == targetLine) end
 end
 
-local function savePosition()
-  settings.position = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = frame:GetLeft(), y = frame:GetTop() }
+-- The position is that of one point of the grid, its anchor. The grid grows away from it: a top left anchor to the
+-- right and down, a center one evenly to every side.
+---@param point string?
+local function savePosition(point)
+  point = point or settings.position.point
+  local x, y = frame:GetLeft(), frame:GetTop()
+  if point:find("RIGHT") then x = x + frame:GetWidth()
+  elseif not point:find("LEFT") then x = x + frame:GetWidth() / 2 end
+  if point:find("BOTTOM") then y = y - frame:GetHeight()
+  elseif not point:find("TOP") then y = y - frame:GetHeight() / 2 end
+  settings.position = { point = point, relativePoint = "BOTTOMLEFT", x = x, y = y }
 end
 
 local function place()
   local position = settings.position
   frame:ClearAllPoints()
   frame:SetPoint(position.point, UIParent, position.relativePoint or position.point, position.x, position.y)
+end
+
+-- Changes the anchor without moving the grid.
+function Grid.setAnchor(point)
+  savePosition(point)
+  place()
+end
+
+local function endDrag()
+  if not drag then return end
+  savePosition(drag.anchor)
+  drag = nil
+  place()
 end
 
 local function dragWidth()
@@ -352,13 +374,16 @@ local function handle(index)
   local mark = out:CreateTexture(nil, "OVERLAY")
   mark:SetAllPoints(out)
   mark:SetColorTexture(1, 0.82, 0, 0.5)
+  ---@param self table
   out:SetScript("OnMouseDown", function(self)
     -- Anchored by its top left corner, the grid grows only to the right of the column being dragged.
-    savePosition()
+    local anchor = settings.position.point
+    savePosition("TOPLEFT")
     place()
-    drag = { mods = self.mods, width = self.columnWidth, start = GetCursorPosition() / frame:GetEffectiveScale() }
+    drag = { mods = self.mods, width = self.columnWidth, anchor = anchor,
+             start = GetCursorPosition() / frame:GetEffectiveScale() }
   end)
-  out:SetScript("OnMouseUp", function() drag = nil end)
+  out:SetScript("OnMouseUp", endDrag)
   out:SetScript("OnHide", function() end)
   Grid.handles[index] = out
   return out
@@ -493,7 +518,7 @@ function Grid.applyLock(locked)
   -- A locked grid lets clicks through, unless right-clicking it must always work.
   frame:EnableMouse(not locked or settings.rightClick == "always")
   if locked then
-    drag = nil
+    endDrag()
     for _, h in ipairs(Grid.handles) do
       h:EnableMouse(false)
       h:Hide()
