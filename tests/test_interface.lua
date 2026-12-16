@@ -157,7 +157,7 @@ test("controls that would do nothing are disabled", function()
   s.headers = { row = "words", col = "words" }
   check({ false, false, false, false, false, false, false, false, false, false })
   s.lines.enabled, s.border.enabled = false, true
-  h.eq(off(O.table().args.appearance.args.lines.args.linesHeaders), false)
+  h.eq(off(O.table().args.appearance.args.lines.args.linesHeaders), true)
 end)
 
 test("a gear outside the grid is kept on screen with it", function()

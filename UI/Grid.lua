@@ -501,7 +501,7 @@ function Grid.applyLock(locked)
   end
 end
 
--- The part of the grid that lines and the border surround: all of it, or only the cells.
+-- The part of the grid that the lines box: all of it, or only the cells.
 local function boxed(model, layout)
   if settings.lines.headers then return 0, 0 end
   return layout.cols[model.cols[1]].x, layout.rows[model.rows[1]].y
@@ -527,18 +527,18 @@ local function drawRules(model, layout)
   end
 end
 
--- The border has its own frame, so it can surround only the cells.
-local function drawBorder(model, layout, empty)
+-- The border has its own frame, level with the grid so that it stays behind the contents. It surrounds everything,
+-- headers included.
+local function drawBorder(layout, empty)
   local border = settings.border
   if not Grid.border.SetBackdrop then return end
   if not border.enabled or empty then
     Grid.border:SetBackdrop(nil)
     return
   end
-  local left, top = boxed(model, layout)
   Grid.border:ClearAllPoints()
-  Grid.border:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top)
-  Grid.border:SetSize(layout.width - left + 2 * MARGIN, layout.height - top + 2 * MARGIN)
+  Grid.border:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+  Grid.border:SetSize(layout.width + 2 * MARGIN, layout.height + 2 * MARGIN)
   Grid.border:SetBackdrop({
     edgeFile = media("border", border.texture) or "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = border.size,
@@ -615,7 +615,7 @@ function Grid.rebuild(model, newSettings)
     end
   end
 
-  drawBorder(model, layout, empty)
+  drawBorder(layout, empty)
 
   if not drag then place() end
   drawHandles(model, layout)

@@ -579,9 +579,9 @@ local function linesPage()
     linesThickness = onlyWhen(function() return S().lines.enabled end,
       slider("Line thickness", 1, 8, 1, function() return S().lines.thickness end,
       function(v) S().lines.thickness = v end)),
-    linesHeaders = onlyWhen(function() return S().lines.enabled or S().border.enabled end,
+    linesHeaders = onlyWhen(function() return S().lines.enabled end,
       toggle("Box the headers too", function() return S().lines.headers end,
-      function(v) S().lines.headers = v end, { desc = "Off: the lines and the border surround only the cells." })),
+      function(v) S().lines.headers = v end, { desc = "Off: the lines divide and surround only the cells." })),
     borderHeader = option("header", "Border"),
     enabled = toggle("Show a border", function() return border().enabled end, function(v) border().enabled = v end),
     texture = choice("Border style", function()

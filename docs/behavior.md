@@ -361,7 +361,8 @@ Out of the box the pictures look as before.
 Internal lines have their own on/off (off by default), color and thickness,
 and run through the middle of the space between cells. They span the whole table, so empty cells are boxed.
 **Include headers** (on by default) chooses whether headers are boxed too. With it off, the
-lines and the outer border surround only the cells. The outer border keeps its own on/off and style.
+lines surround only the cells. The outer border always surrounds the whole grid, headers included, and keeps its own
+on/off and style.
 
 ## Opening the settings
 

@@ -48,7 +48,7 @@ test("lines run through the middle of each gap, headers included", function()
   }))
 end)
 
-test("with headers left out, only the cells are divided and bordered", function()
+test("with headers left out, only the cells are divided; the border stays around the headers", function()
   local w, s = started()
   s.lines.enabled, s.lines.headers, s.border.enabled = true, false, true
   redraw(w)
@@ -58,8 +58,8 @@ test("with headers left out, only the cells are divided and bordered", function(
     { L.cols.CTRL.x - 5, top, 2, L.height - top }, { left, L.rows[4].y - 5, L.width - left, 2 },
   }))
   local border = w.ns.Grid.border
-  h.eq({ border.point[4], border.point[5], border.width, border.height },
-       { left, -top, L.width - left + 12, L.height - top + 12 })
+  local frame = w.ns.Grid.frame
+  h.eq({ border.point[4], border.point[5], border.width, border.height }, { 0, 0, frame.width, frame.height })
   h.eq(border.backdrop ~= nil, true)
 end)
 
