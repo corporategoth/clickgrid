@@ -701,6 +701,19 @@ local function labelPage()
   return box("My labels", args)
 end
 
+-- The library's own widths are fixed, which leaves a gap at the end of a line wider than three of them. Every
+-- control without a width of its own takes a third of its line instead, and a double one two thirds.
+local function thirds(args)
+  for _, control in pairs(args) do
+    if control.type == "group" then
+      thirds(control.args)
+    elseif control.type ~= "description" and control.type ~= "header" and control.width ~= "relative" then
+      control.relWidth = control.width == "double" and 0.666 or 0.333
+      control.width = "relative"
+    end
+  end
+end
+
 -- Boxes get their order from when they are built, so each tab builds its own from the top down.
 function Options.table()
   order = 0
@@ -710,10 +723,9 @@ function Options.table()
     text = textPage(), icons = iconPage(), backgrounds = backgroundPage(), lines = linesPage(),
   })
   local names = group("Names & labels", { names = namesPage(), labels = labelPage() })
-  return {
-    type = "group", name = "ClickGrid", childGroups = "tab",
-    args = { general = general, layout = layout, appearance = appearance, names = names },
-  }
+  local args = { general = general, layout = layout, appearance = appearance, names = names }
+  for _, tab in pairs(args) do thirds({ tab }) end
+  return { type = "group", name = "ClickGrid", childGroups = "tab", args = args }
 end
 
 local function libraries()

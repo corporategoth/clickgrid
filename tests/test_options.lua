@@ -199,3 +199,29 @@ test("four tabs, each made of titled boxes", function()
     { "Names & labels", { "Names", "My labels" } },
   })
 end)
+
+-- A fixed width leaves a gap at the end of a line wider than three of them.
+test("controls take thirds of a line, so a line of three fills it", function()
+  local _, O = started()
+  local seen = 0
+  local function walk(args)
+    for key, control in pairs(args) do
+      if control.type == "group" then walk(control.args)
+      elseif control.type ~= "description" and control.type ~= "header" then
+        seen = seen + 1
+        h.eq({ key, control.width }, { key, "relative" })
+        if control.relWidth > 0.3 then
+          local thirds = control.relWidth * 3
+          h.eq({ key, thirds > 0.99 * math.floor(thirds + 0.5) and thirds <= math.floor(thirds + 0.5) },
+               { key, true })
+        end
+      end
+    end
+  end
+  walk(O.table().args)
+  h.eq(seen > 40, true)
+  local layout = O.table().args.layout.args
+  local general = O.table().args.general.args
+  h.eq({ general.locked.relWidth, general.dropEmpty.relWidth, layout.order.args.edit.relWidth },
+       { 0.333, 0.666, 0.666 })
+end)
