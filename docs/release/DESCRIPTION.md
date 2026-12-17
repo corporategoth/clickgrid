@@ -14,8 +14,8 @@ See what every mouse click casts: an on-screen grid of your click-casting bindin
 
 **What does Shift + middle click do again?** ClickGrid puts the answer on your screen.
 
-It reads your mouse bindings from [Clicked](https://github.com/Snakybo/Clicked), Clique or the game's own click
-casting and draws them as a grid: mouse buttons down the side, modifiers (Ctrl, Shift, Alt and combinations) across
+It reads your mouse bindings from [Clicked](https://github.com/Snakybo/Clicked), Clique, the game's own click
+casting or its Key Bindings and draws them as a grid: mouse buttons down the side, modifiers (Ctrl, Shift, Alt and combinations) across
 the top. Change a binding and the grid follows. ClickGrid only displays: it never edits a binding and never casts anything.
 
 ### Reading a cell
@@ -24,13 +24,14 @@ the top. Change a binding and the grid follows. ClickGrid only displays: it neve
 - **Purple:** bindings that also work away from unit frames.
 - **White:** select target and unit menu.
 - **Red:** your enemy cast, while a living enemy is targeted.
+- **Yellow:** a cast on any unit frame, friend or enemy.
 - **Gray:** your corpse cast on a dead enemy, otherwise your resurrect.
 
 ### Make it yours
 
 - Spell names or icons; words or icons for the row and column headers.
 - Fonts, colors, backgrounds, cell lines and border, per row, column, cell or kind of cast.
-- Five sizing modes, with manual column widths if you want them.
+- Five sizing modes, with manual column widths if you want them, and nine anchor points.
 - Drag headers to reorder rows and columns, and rename any of them.
 - Replace any line with your own label, for macros or anything else you want spelled out.
 - Optionally dim casts you cannot use right now (cooldown, resource, range, combat, pet or form).
@@ -45,7 +46,7 @@ the top. Change a binding and the grid follows. ClickGrid only displays: it neve
 ### Requirements
 
 - World of Warcraft: Forever.
-- Clicked, Clique or the game's click casting. HealBot, VuhDo and Cell are not read.
+- Clicked, Clique, the game's click casting or its Key Bindings. HealBot, VuhDo and Cell are not read.
 
 ### Feedback
 
